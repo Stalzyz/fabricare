@@ -1,0 +1,1373 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LocationType {
+  PICKUP_POINT
+  FACTORY
+}
+
+enum BranchTier {
+  LOCAL
+  POSH
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  locations Location[]
+  users     User[]
+  roles     Role[]
+  config    OrganizationConfig?
+  garmentCategories GarmentCategory[]
+  consumables ConsumableInventory[]
+  tasks       EmployeeTask[]
+  salesVisits SalesClientVisit[]
+  attendance  EmployeeAttendance[]
+  leaves      EmployeeLeave[]
+  shifts      EmployeeShift[]
+  payrolls    EmployeePayroll[]
+  proposals   B2BProposal[]
+  proformaInvoices B2BProformaInvoice[]
+}
+
+model Location {
+  id             String       @id @default(cuid())
+  organizationId String
+  locationType   LocationType
+  code           String       // e.g. PP-CBE-01
+  name           String
+  address        String?
+  latitude       Float?
+  longitude      Float?
+  phones         String[]
+  pincodes       String[]     // service area
+  openingHours   Json?
+  holidays       Json?
+  isActive       Boolean      @default(true)
+  colorCode      String?      @default("#10B981")
+  invoicePrefix  String?
+  invoiceNextNumber Int?      @default(1001)
+  receiptHeader  String?
+  receiptFooter  String?
+  upiId          String?
+  branchTier     BranchTier   @default(LOCAL)
+  brandName      String?
+  brandTagline   String?
+  brandColor     String?      @default("#059669")
+  priceListId    String?
+  priceList      PriceList?   @relation(fields: [priceListId], references: [id])
+  deactivatedAt  DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  createdBy      String?
+  deletedAt      DateTime?
+
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  settings     LocationSetting[]
+  userLinks    UserLocation[]
+  cashDrawers  CashDrawerSession[]
+  tasks        EmployeeTask[]
+  attendance   EmployeeAttendance[]
+  shifts       EmployeeShift[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, locationType, isActive])
+}
+
+// Key/value settings per location: invoice_prefix, gst_number, receipt_header,
+// receipt_footer, payment_methods, collection_cutoff, whatsapp_sender, ...
+model LocationSetting {
+  id         String   @id @default(cuid())
+  locationId String
+  key        String
+  value      Json
+  updatedAt  DateTime @updatedAt
+  updatedBy  String?
+
+  location Location @relation(fields: [locationId], references: [id])
+
+  @@unique([locationId, key])
+}
+
+model User {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  mobile         String   @unique // E.164
+  email          String?
+  isActive          Boolean  @default(true)
+  employmentStatus  String   @default("ACTIVE") // ACTIVE | ON_LEAVE | TERMINATED
+  designation       String?
+  department        String?
+  baseSalaryPaise   Int      @default(2500000)
+  terminationReason String?
+  pinCode           String?
+  passwordHash      String?
+  terminatedAt      DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  createdBy         String?
+  deletedAt         DateTime?
+
+  organization Organization   @relation(fields: [organizationId], references: [id])
+  locations    UserLocation[]
+  otps         OtpCode[]
+  tasks        EmployeeTask[]
+  salesVisits  SalesClientVisit[]
+  attendance   EmployeeAttendance[]
+  leaves       EmployeeLeave[]
+  shifts       EmployeeShift[]
+  payrolls     EmployeePayroll[]
+
+  @@index([organizationId])
+}
+
+model Role {
+  id             String  @id @default(cuid())
+  organizationId String
+  key            String  // SUPER_ADMIN, FINANCE_ADMIN, ...
+  name           String
+  // true => access to all locations without a UserLocation row
+  allLocations   Boolean @default(false)
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  permissions  RolePermission[]
+  userLinks    UserLocation[]
+
+  @@unique([organizationId, key])
+}
+
+model Permission {
+  id    String @id @default(cuid())
+  key   String @unique // e.g. location.create, order.read
+  label String
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+// A user may hold different roles at different locations.
+model UserLocation {
+  id                  String    @id @default(cuid())
+  userId              String
+  locationId          String?   // null only for all-location roles
+  roleId              String
+  extraPermissions    String[]  // overrides: granted
+  revokedPermissions  String[]  // overrides: revoked
+  startDate           DateTime  @default(now())
+  endDate             DateTime?
+  createdBy           String?
+
+  user     User      @relation(fields: [userId], references: [id])
+  location Location? @relation(fields: [locationId], references: [id])
+  role     Role      @relation(fields: [roleId], references: [id])
+
+  @@index([userId, locationId])
+}
+
+model StaffTransfer {
+  id             String   @id @default(cuid())
+  userId         String
+  fromLocationId String
+  toLocationId   String
+  effectiveDate  DateTime
+  reason         String
+  createdBy      String
+  createdAt      DateTime @default(now())
+}
+
+model OtpCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?
+  locationId     String?
+  action         String   // CREATE | UPDATE | DELETE | LOGIN | ACCESS_DENIED | CROSS_LOCATION_ACCESS
+  entity         String
+  entityId       String?
+  before         Json?
+  after          Json?
+  ip             String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([entity, entityId])
+  @@index([locationId, createdAt])
+}
+
+// ───────────── Phase 2: customers, pricing, orders, garments, payments ─────────────
+
+enum OrderStatus {
+  RECEIVED_AT_PICKUP
+  IN_COLLECTION_MANIFEST
+  AT_FACTORY
+  IN_PROCESSING
+  QUALITY_CHECK
+  PACKED
+  IN_DISPATCH_MANIFEST
+  READY_AT_PICKUP
+  COLLECTED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  WALLET
+}
+
+model Customer {
+  id              String   @id @default(cuid())
+  organizationId  String
+  code            String?
+  name            String
+  mobile          String   // E.164, unique per organization
+  alternateMobile String?
+  email           String?
+  notes           String?  // internal notes; hidden from other locations
+  mergedIntoId    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdBy       String?
+  deletedAt       DateTime?
+
+  orders      Order[]
+  offerUsages OfferUsage[]
+  tickets     SupportTicket[]
+  walletBalancePaise Int      @default(0)
+  starchPreference   String?  // SOFT | MEDIUM | STIFF | NONE
+  packagingPreference String? // HANGER | FOLDED | COTTON_BAG
+  isHypoallergenic   Boolean  @default(false)
+  householdId        String?
+  householdRole      String?  // HEAD | MEMBER
+  loyaltyTier        String?  @default("STANDARD") // STANDARD | SILVER | GOLD | VIP
+  isB2B              Boolean  @default(false)
+  companyName        String?
+  gstin              String?
+  companyAddress     String?
+  creditDays         Int?     @default(30)
+
+  walletTransactions CustomerWalletTransaction[]
+  claims             GarmentClaim[]
+
+  affiliatePartnerId   String?
+  affiliatePartner     AffiliatePartner? @relation(fields: [affiliatePartnerId], references: [id])
+  affiliateCommissions AffiliateCommission[]
+  proposals            B2BProposal[]
+  proformaInvoices     B2BProformaInvoice[]
+
+  @@unique([organizationId, mobile])
+  @@index([organizationId, name])
+}
+
+model Service {
+  id                     String  @id @default(cuid())
+  organizationId         String
+  key                    String  // DRY_CLEAN, WASH_IRON, STEAM, ...
+  name                   String
+  description            String?
+  defaultTurnaroundHours Int     @default(48)
+  minQuantity            Int     @default(1)
+  taxPercent             Float   @default(18.0)
+  sortOrder              Int     @default(0)
+  isActive               Boolean @default(true)
+  deletedAt              DateTime?
+
+  priceItems PriceListItem[]
+
+  @@unique([organizationId, key])
+}
+
+// One default list per organization, plus multi-tier price cards (Local vs Posh) and optional overrides.
+model PriceList {
+  id             String      @id @default(cuid())
+  organizationId String
+  code           String?     // e.g. LOCAL_STANDARD, POSH_SIGNATURE
+  locationId     String?     // optional legacy per-location override
+  name           String
+  tierType       BranchTier  @default(LOCAL)
+  isDefault      Boolean     @default(false)
+  markupPercent  Float?      @default(0.0)
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  deletedAt      DateTime?
+
+  items          PriceListItem[]
+  locations      Location[]
+
+  @@index([organizationId, tierType])
+  @@index([organizationId, isActive])
+}
+
+model PriceListItem {
+  id          String @id @default(cuid())
+  priceListId String
+  serviceId   String
+  garmentType String // SHIRT, SAREE, SUIT, ...
+  pricePaise  Int
+
+  priceList PriceList @relation(fields: [priceListId], references: [id])
+  service   Service   @relation(fields: [serviceId], references: [id])
+
+  @@unique([priceListId, serviceId, garmentType])
+}
+
+// Per-location, per-month sequence. Row-locked inside the order transaction.
+model OrderCounter {
+  locationId String
+  period     String // YYMM
+  lastSeq    Int    @default(0)
+
+  @@id([locationId, period])
+}
+
+model Order {
+  id                  String      @id @default(cuid())
+  organizationId      String
+  orderNumber         String      @unique // {LOCATION_CODE}-{YYMM}-{SEQ}
+  originLocationId    String      // never changes
+  currentLocationId   String
+  customerId          String
+  status              OrderStatus @default(RECEIVED_AT_PICKUP)
+  isExpress           Boolean     @default(false)
+  promisedAt          DateTime?
+  subtotalPaise       Int
+  discountPaise       Int         @default(0)
+  taxPaise            Int         @default(0)
+  totalPaise          Int
+  paidPaise           Int         @default(0)
+  isB2B               Boolean     @default(false)
+  b2bCompanyName      String?
+  b2bGstin            String?
+  b2bPoNumber         String?
+  b2bDispatchNotes    String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  createdBy           String?
+  deletedAt           DateTime?
+
+  customer Customer           @relation(fields: [customerId], references: [id])
+  items    OrderItem[]
+  garments Garment[]
+  history  OrderStatusHistory[]
+  payments Payment[]
+  invoice  Invoice?
+  offerId  String?
+  offerCode String?
+  offer    Offer?             @relation(fields: [offerId], references: [id])
+  tickets  SupportTicket[]
+
+  @@index([originLocationId, status, createdAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id          String @id @default(cuid())
+  orderId     String
+  serviceKey  String
+  garmentType String
+  quantity    Int
+  unitPaise   Int
+  totalPaise  Int
+
+  order Order @relation(fields: [orderId], references: [id])
+}
+
+model OrderStatusHistory {
+  id         String      @id @default(cuid())
+  orderId    String
+  status     OrderStatus
+  userId     String?
+  locationId String
+  note       String?
+  createdAt  DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, createdAt])
+}
+
+model Garment {
+  id               String   @id @default(cuid())
+  orderId          String
+  originLocationId String   // lifetime attribution
+  tagCode          String   @unique // encoded in the QR / barcode
+  garmentType      String
+  serviceKey       String
+  colour           String?
+  brand            String?
+  fabric           String?
+  conditionNotes   String?
+  specialNotes     String?
+  declaredDamage       String?  // customer-acknowledged stains / damage
+  custodyState         CustodyState @default(AT_PICKUP)
+  custodyLocationId    String?      // null while inside a vehicle
+  custodyManifestId    String?      // claimed by an open manifest
+  productionStage      ProductionStage?
+  reworkCount          Int          @default(0)
+  lastQcNote           String?
+  stainApprovalStatus  String?      // PENDING_APPROVAL | APPROVED | DECLINED
+  stainExtraPaise      Int          @default(0)
+  stainPhotoUrl        String?
+  assemblySlot         String?      // e.g. "SLOT-A04"
+  isAssembled          Boolean      @default(false)
+  assembledAt          DateTime?
+  createdAt            DateTime     @default(now())
+
+  order          Order             @relation(fields: [orderId], references: [id])
+  photos         GarmentPhoto[]
+  manifestItems  ManifestItem[]
+  movements      GarmentMovement[]
+  productionLogs ProductionLog[]
+  claims         GarmentClaim[]
+
+  @@index([orderId])
+}
+
+model GarmentPhoto {
+  id        String   @id @default(cuid())
+  garmentId String
+  url       String
+  createdAt DateTime @default(now())
+
+  garment Garment @relation(fields: [garmentId], references: [id])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  idempotencyKey    String        @unique
+  amountPaise       Int
+  method            PaymentMethod
+  paymentLocationId String        // where it was taken; may differ from the order's origin
+  originLocationId  String        // revenue attribution
+  reference         String?
+  createdAt         DateTime      @default(now())
+  createdBy         String?
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([paymentLocationId, createdAt])
+}
+
+// Written when payment location != origin location.
+model SettlementEntry {
+  id             String   @id @default(cuid())
+  paymentId      String   @unique
+  fromLocationId String   // location that collected the money
+  toLocationId   String   // origin location owed it
+  amountPaise    Int
+  settledAt      DateTime?
+  createdAt      DateTime @default(now())
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  orderId       String   @unique
+  locationId    String
+  invoiceNumber String   @unique
+  invoiceType   String   @default("B2C_RETAIL") // B2C_RETAIL | B2B_TAX_INVOICE
+  gstin         String?
+  hsnCode       String?  @default("998714")
+  companyName   String?
+  totalPaise    Int
+  taxPaise      Int
+  createdAt     DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+}
+
+model InvoiceCounter {
+  locationId String @id
+  lastSeq    Int    @default(0)
+}
+
+// ───────────── Phase 3: logistics ─────────────
+
+enum ManifestType {
+  COLLECTION // pickup point -> factory
+  DISPATCH   // factory -> pickup point
+}
+
+enum ManifestStatus {
+  CREATED
+  PACKED
+  IN_TRANSIT
+  RECEIVED
+  CLOSED
+  DISCREPANCY
+}
+
+enum CustodyState {
+  AT_PICKUP
+  IN_TRANSIT_TO_FACTORY
+  AT_FACTORY
+  IN_TRANSIT_TO_PICKUP
+  READY_AT_PICKUP
+  HANDED_TO_CUSTOMER
+  MISSING
+}
+
+enum ProductionStage {
+  RECEIVED
+  IN_PROCESSING
+  QUALITY_CHECK
+  PACKED
+}
+
+enum DiscrepancyKind {
+  MISSING
+  DAMAGED
+  EXTRA
+}
+
+enum DiscrepancyStatus {
+  OPEN
+  RESOLVED
+}
+
+model Vehicle {
+  id             String   @id @default(cuid())
+  organizationId String
+  plate          String
+  kind           String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  deletedAt      DateTime?
+
+  manifests Manifest[]
+
+  @@unique([organizationId, plate])
+}
+
+model Driver {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?  // login used to confirm handovers
+  name           String
+  phone          String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  deletedAt      DateTime?
+
+  manifests Manifest[]
+
+  @@index([userId])
+}
+
+// One table for collection and dispatch manifests, split by `type`.
+model Manifest {
+  id              String         @id @default(cuid())
+  organizationId  String
+  number          String         @unique
+  type            ManifestType
+  status          ManifestStatus @default(CREATED)
+  fromLocationId  String
+  toLocationId    String
+  driverId        String?
+  vehicleId       String?
+  expectedCount   Int
+  sentCount       Int            @default(0)
+  receivedCount   Int            @default(0)
+  senderOtpHash   String?
+  receiverOtpHash String?
+  senderProof     Json?
+  receiverProof   Json?
+  packedAt        DateTime?
+  departedAt      DateTime?
+  receivedAt      DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  createdBy       String?
+
+  driver        Driver?       @relation(fields: [driverId], references: [id])
+  vehicle       Vehicle?      @relation(fields: [vehicleId], references: [id])
+  items         ManifestItem[]
+  discrepancies Discrepancy[]
+
+  @@index([fromLocationId, status, createdAt])
+  @@index([toLocationId, status, createdAt])
+}
+
+model ManifestItem {
+  id                String    @id @default(cuid())
+  manifestId        String
+  garmentId         String
+  sentScannedAt     DateTime?
+  receivedScannedAt DateTime?
+
+  manifest Manifest @relation(fields: [manifestId], references: [id])
+  garment  Garment  @relation(fields: [garmentId], references: [id])
+
+  @@unique([manifestId, garmentId])
+  @@index([garmentId])
+}
+
+model Discrepancy {
+  id             String            @id @default(cuid())
+  manifestId     String
+  garmentId      String?
+  kind           DiscrepancyKind
+  status         DiscrepancyStatus @default(OPEN)
+  note           String?
+  resolution     String?
+  resolutionNote String?
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime          @default(now())
+  createdBy      String?
+
+  manifest Manifest @relation(fields: [manifestId], references: [id])
+
+  @@index([manifestId, status])
+}
+
+// Append-only custody history: every garment move is one row.
+model GarmentMovement {
+  id             String        @id @default(cuid())
+  garmentId      String
+  fromState      CustodyState?
+  toState        CustodyState
+  fromLocationId String?
+  toLocationId   String?
+  manifestId     String?
+  userId         String?
+  note           String?
+  createdAt      DateTime      @default(now())
+
+  garment Garment @relation(fields: [garmentId], references: [id])
+
+  @@index([garmentId, createdAt])
+}
+
+model ProductionLog {
+  id         String          @id @default(cuid())
+  garmentId  String
+  stage      ProductionStage
+  action     String          // SCAN | QC_PASS | QC_REWORK | PACK
+  operatorId String?
+  locationId String
+  notes      String?
+  createdAt  DateTime        @default(now())
+
+  garment Garment @relation(fields: [garmentId], references: [id])
+
+  @@index([garmentId, createdAt])
+  @@index([locationId, stage])
+}
+
+model ManifestCounter {
+  locationId String
+  period     String
+  kind       ManifestType
+  lastSeq    Int          @default(0)
+
+  @@id([locationId, period, kind])
+}
+
+enum NotificationChannel {
+  WHATSAPP
+  EMAIL
+  SMS
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+model NotificationLog {
+  id             String              @id @default(cuid())
+  organizationId String
+  orderId        String?
+  customerId     String?
+  channel        NotificationChannel
+  recipient      String              // E.164 phone or email address
+  templateKey    String              // order_booked, order_ready, payment_received, order_handed_over
+  status         NotificationStatus  @default(QUEUED)
+  providerMsgId  String?             // Meta wamid or Resend email ID
+  payload        Json
+  errorMessage   String?
+  sentAt         DateTime?
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  createdAt      DateTime            @default(now())
+
+  @@index([orderId, channel])
+  @@index([providerMsgId])
+  @@index([organizationId, createdAt])
+}
+
+// ───────────── Phase 9: Offers & Promotions ─────────────
+
+enum OfferType {
+  PERCENTAGE
+  FLAT_DISCOUNT
+  FREE_SERVICE
+}
+
+model Offer {
+  id               String      @id @default(cuid())
+  organizationId   String
+  code             String      // e.g. "DIWALI20", "WELCOME50"
+  title            String      // e.g. "Festive 20% Off"
+  description      String?
+  type             OfferType   @default(PERCENTAGE)
+  value            Int         // Percentage points (e.g. 20) or Paise (e.g. 10000 = ₹100)
+  minOrderPaise    Int         @default(0)   // Minimum order total to qualify
+  maxDiscountPaise Int?        // Cap for percentage discounts (e.g. max ₹300 off)
+  startDate        DateTime    @default(now())
+  endDate          DateTime?
+  usageLimit       Int?        // Global max usages across all customers
+  perCustomerLimit Int?        @default(1)
+  locationIds      String[]    // Empty = applicable to all locations
+  isActive         Boolean     @default(true)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deletedAt        DateTime?
+
+  usages           OfferUsage[]
+  orders           Order[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, isActive, startDate, endDate])
+}
+
+model OfferUsage {
+  id            String   @id @default(cuid())
+  offerId       String
+  orderId       String
+  customerId    String
+  discountPaise Int
+  createdAt     DateTime @default(now())
+
+  offer         Offer    @relation(fields: [offerId], references: [id])
+  customer      Customer @relation(fields: [customerId], references: [id])
+
+  @@index([offerId, customerId])
+  @@index([orderId])
+}
+
+// ───────────── Phase 10: Store EOD Cash Close & Register Reconciliation ─────────────
+
+enum CashDrawerStatus {
+  OPEN
+  CLOSED
+  RECONCILED
+}
+
+model CashDrawerSession {
+  id                String            @id @default(cuid())
+  organizationId    String
+  locationId        String
+  openedById        String            // Staff user ID
+  closedById        String?
+  status            CashDrawerStatus  @default(OPEN)
+  openedAt          DateTime          @default(now())
+  closedAt          DateTime?
+  openingFloatPaise Int               // Starting float cash in drawer
+  expectedCashPaise Int               @default(0) // Cash payments collected during shift
+  actualCashPaise   Int?              // Physical cash counted by staff at shift close
+  variancePaise     Int?              // actualCash - (openingFloat + expectedCash)
+  denominations     Json?             // { "500": 10, "200": 5, "100": 20, ... }
+  notes             String?
+  reconciledAt      DateTime?
+  reconciledById    String?
+
+  location          Location          @relation(fields: [locationId], references: [id])
+
+  @@index([locationId, status, openedAt])
+  @@index([organizationId, openedAt])
+}
+
+// ───────────── Phase 13: Customer Satisfaction & Escalations ─────────────
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  REWORK_SCHEDULED
+  REFUNDED
+}
+
+model SupportTicket {
+  id             String       @id @default(cuid())
+  organizationId String
+  locationId     String?
+  orderId        String?
+  customerId     String?
+  rating         Int?         // 1 to 5 stars
+  issueType      String       // QUALITY_ISSUE | DELAY | WRONG_ITEM | BILLING | OTHER
+  status         TicketStatus @default(OPEN)
+  description    String?
+  resolution     String?
+  resolvedAt     DateTime?
+  resolvedById   String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  order          Order?       @relation(fields: [orderId], references: [id])
+  customer       Customer?    @relation(fields: [customerId], references: [id])
+
+  @@index([organizationId, status, createdAt])
+  @@index([orderId])
+  @@index([customerId])
+}
+
+// ───────────── Phase 14: Customer 360 Wallet & Prepaid Garment Passbook ─────────────
+
+model CustomerWalletTransaction {
+  id                String   @id @default(cuid())
+  organizationId    String
+  customerId        String
+  amountPaise       Int      // positive for recharge/credit, negative for order redemption
+  balanceAfterPaise Int
+  description       String
+  orderId           String?
+  reference         String?
+  createdAt         DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@index([customerId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+// ───────────── Phase 15: Master Dynamic Pricing & Surcharge Matrix ─────────────
+
+model PricingModifier {
+  id                   String   @id @default(cuid())
+  organizationId       String
+  modifierType         String   // FABRIC | URGENCY | BRAND_TIER | STAIN_COMPLEXITY
+  key                  String   // SILK, LINEN, VELVET, RUSH_24H, RUSH_6H, LUXURY_COUTURE, HEAVY_STAIN
+  name                 String
+  percentageMultiplier Float    @default(0) // e.g. 0.25 for +25%
+  fixedPaise           Int      @default(0)
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@unique([organizationId, modifierType, key])
+  @@index([organizationId, isActive])
+}
+
+// ───────────── Phase 16: Quality Inspection & Garment Damage Claims ─────────────
+
+model GarmentClaim {
+  id                      String    @id @default(cuid())
+  organizationId          String
+  orderId                 String
+  garmentId               String
+  customerId              String
+  claimType               String    // STAIN_PERSISTED | FABRIC_DAMAGE | COLOR_FADE | MISSING_ITEM
+  status                  String    @default("PENDING") // PENDING | APPROVED | REJECTED | SETTLED
+  compensationAmountPaise Int       @default(0)
+  settlementType          String?   // WALLET_CREDIT | REFUND | COMPLIMENTARY_REWORK
+  preWashPhotoUrls        String[]
+  postWashPhotoUrls       String[]
+  notes                   String?
+  approvedBy              String?
+  approvedAt              DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  garment  Garment  @relation(fields: [garmentId], references: [id])
+
+  @@index([organizationId, status, createdAt])
+  @@index([customerId])
+  @@index([garmentId])
+}
+
+model GarmentCategory {
+  id                 String   @id @default(cuid())
+  organizationId     String
+  key                String   // SHIRT, SAREE, SUIT, BEDSHEET, etc.
+  name               String   // Shirt, Saree, Suit, Bedsheet
+  iconKey            String?  // Shirt, Saree, Suit, Quilt, Shoe
+  defectPresets      Json?
+  carePresets        Json?
+  minTurnaroundHours Int?     @default(24)
+  sortOrder          Int      @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, key])
+  @@index([organizationId, isActive])
+}
+
+model OrganizationConfig {
+  id                      String   @id @default(cuid())
+  organizationId          String   @unique
+  businessName            String   @default("Fabricare Premium Dry Cleaners")
+  legalName               String?
+  logoUrl                 String?
+  faviconUrl              String?
+  phone                   String?
+  email                   String?
+  website                 String?
+  address                 String?
+  gstin                   String?
+  businessRegNumber       String?
+  businessDescription     String?
+  currency                String   @default("INR")
+  currencySymbol          String   @default("₹")
+  timezone                String   @default("Asia/Kolkata")
+  dateFormat              String   @default("DD/MM/YYYY")
+  timeFormat              String   @default("12h")
+  language                String   @default("en")
+  operatingHours          String   @default("09:00 - 21:00")
+  primaryColor            String   @default("#173D32")
+  secondaryColor          String   @default("#245648")
+  accentColor             String   @default("#2DD4BF")
+  sidebarTheme            String   @default("default")
+  defaultTheme            String   @default("light")
+  loginBrandingText       String?
+  emailBrandingText       String?
+  orderPrefix             String   @default("FAB")
+  orderSequenceStart      Int      @default(1001)
+  invoicePrefix           String   @default("INV")
+  invoiceSequenceStart    Int      @default(1001)
+  defaultDeliveryHours    Int      @default(72)
+  expressTurnaroundHours  Int      @default(24)
+  expressSurchargePercent Float    @default(50.0)
+  minOrderAmountPaise     Int      @default(0)
+  advancePaymentRequired  Boolean  @default(false)
+  partialPaymentAllowed   Boolean  @default(true)
+  taxRatePercent          Float    @default(18.0)
+  isTaxInclusive          Boolean  @default(false)
+  cgstRate                Float    @default(9.0)
+  sgstRate                Float    @default(9.0)
+  igstRate                Float    @default(18.0)
+  bankName                String?
+  accountNumber           String?
+  ifscCode                String?
+  upiId                   String?
+  invoiceTerms            String?
+  invoiceFooter           String?
+  invoicePaperSize        String   @default("A4")
+  showGstBreakdown        Boolean  @default(true)
+  showDiscounts           Boolean  @default(true)
+  showPaymentInfo         Boolean  @default(true)
+  garmentTagFormat        String   @default("QR_CODE")
+  tagDimensions           String   @default("50x25mm")
+  showLogoOnTags          Boolean  @default(true)
+  showCustomerOnTags      Boolean  @default(true)
+  showOrderOnTags         Boolean  @default(true)
+  showServiceOnTags       Boolean  @default(true)
+  mandatoryFactoryScan    Boolean  @default(true)
+  mandatoryDispatchScan   Boolean  @default(true)
+  customOrderFields       Json?
+  productionStages        Json?
+  logisticsSchedules      Json?
+  hrmConfig               Json?
+  payrollConfig           Json?
+  rolePermissionsMatrix   Json?
+  notificationTemplates   Json?
+  automationRules         Json?
+  emailTemplates          Json?
+  whatsappTemplates       Json?
+  smtpHost                String?
+  smtpPort                Int?     @default(587)
+  smtpUser                String?
+  smtpPassword            String?
+  smtpEncryption          String?  @default("TLS")
+  smtpSenderEmail         String?
+  smtpSenderName          String?
+  smtpCcAllEmails         String?
+  dashboardPreferences    Json?
+  maintenanceMode         Boolean  @default(false)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+}
+
+model ConsumableInventory {
+  id               String   @id @default(cuid())
+  organizationId   String
+  name             String
+  category         String   // SOLVENT | CHEMICAL | PACKAGING | HARDWARE
+  currentStock     Float
+  unit             String   // Liters, Bottles, Rolls, Pieces, Boxes
+  minimumThreshold Float
+  costPerUnitPaise Int      @default(0)
+  consumptionRate  String?  // e.g. "2.5 L / 100 kg"
+  batchNumber      String?
+  lastRestockedAt  DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization     Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, category])
+}
+
+model EmployeeTask {
+  id              String      @id @default(cuid())
+  organizationId  String
+  locationId      String?
+  assignedToId    String
+  title           String
+  description     String?
+  category        String      // SOP_OPENING | MAINTENANCE | DISPUTE_REWORK | SALES | GENERAL
+  priority        String      @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  status          String      @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED | ESCALATED
+  dueDate         DateTime
+  completedAt     DateTime?
+  proofPhotoUrl   String?
+  managerNotes    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  location     Location?    @relation(fields: [locationId], references: [id])
+  assignedTo   User        @relation(fields: [assignedToId], references: [id])
+
+  @@index([organizationId, status, dueDate])
+  @@index([assignedToId, status])
+  @@index([locationId])
+}
+
+model SalesClientVisit {
+  id              String      @id @default(cuid())
+  organizationId  String
+  salesRepId      String
+  clientName      String      // e.g. "Taj Vivanta Spa" or "Sabyasachi Bridal Partner"
+  contactPerson   String?
+  contactPhone    String?
+  clientCategory  String      // HOTEL | CORPORATE | BRIDAL_COUTURE | SALON
+  latitude        Float
+  longitude       Float
+  geofenceRadiusM Int         @default(200)
+  checkInTime     DateTime
+  checkOutTime    DateTime?
+  visitOutcome    String?     // TRIAL_REQUESTED | PROPOSAL_SENT | DEAL_CLOSED | FOLLOW_UP
+  dealValuePaise  Int         @default(0)
+  visitNotes      String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  salesRep     User         @relation(fields: [salesRepId], references: [id])
+
+  @@index([organizationId, checkInTime])
+  @@index([salesRepId])
+}
+
+model EmployeeAttendance {
+  id               String      @id @default(cuid())
+  organizationId   String
+  userId           String
+  locationId       String
+  date             DateTime    // YYYY-MM-DD
+  checkInTime      DateTime
+  checkOutTime     DateTime?
+  checkInLat       Float?
+  checkInLng       Float?
+  isWithinGeofence Boolean     @default(true)
+  distanceMeters   Float?
+  shiftType        String      // MORNING | GENERAL | EVENING
+  status           String      // PRESENT | LATE | HALF_DAY | OVERTIME | ON_LEAVE
+  workMinutes      Int         @default(0)
+  overtimeMinutes  Int         @default(0)
+  selfieUrl        String?
+  notes            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+  location     Location     @relation(fields: [locationId], references: [id])
+
+  @@index([organizationId, date])
+  @@index([userId, date])
+  @@index([locationId, date])
+}
+
+model EmployeeLeave {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  leaveType      String   // CASUAL | SICK | ANNUAL | UNPAID
+  startDate      DateTime
+  endDate        DateTime
+  daysCount      Float
+  reason         String
+  status         String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  approvedBy     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@index([organizationId, status])
+  @@index([userId])
+}
+
+model EmployeeShift {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  locationId     String
+  shiftName      String   // MORNING | GENERAL | EVENING | NIGHT
+  startTime      String   // "07:00"
+  endTime        String   // "15:30"
+  daysOfWeek     String[] // ["MON", "TUE", "WED", "THU", "FRI", "SAT"]
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+  location     Location     @relation(fields: [locationId], references: [id])
+
+  @@index([organizationId, locationId])
+}
+
+model EmployeePayroll {
+  id               String    @id @default(cuid())
+  organizationId   String
+  userId           String
+  monthYear        String    // e.g. "2026-10"
+  baseSalaryPaise  Int
+  allowancesPaise  Int       @default(0)
+  overtimePayPaise Int       @default(0)
+  deductionsPaise  Int       @default(0)
+  pfDeductionPaise Int       @default(0)
+  esiDeductionPaise Int      @default(0)
+  netPayPaise      Int
+  status           String    @default("DRAFT") // DRAFT | APPROVED | PAID
+  paidAt           DateTime?
+  paymentRef       String?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@unique([organizationId, userId, monthYear])
+}
+
+// ─────────────────────────────────────────────────────────────
+// B2B AFFILIATE MARKETING & CORPORATE REFERRAL PARTNERS
+// ─────────────────────────────────────────────────────────────
+
+enum PartnerType {
+  HOTEL_CONCIERGE     // Boutique Hotels, Service Apartments & Homestays
+  BRIDAL_DESIGNER     // High-Ticket Boutiques & Saree Showrooms
+  CORPORATE_FACILITY  // Tech Parks, Co-working spaces, RWAs
+  UNIFORM_SUPPLIER    // Industrial Uniforms, Scrubs, Culinary wear
+  INDEPENDENT_AGENT   // Neighborhood Dry Cleaning Aggregators
+}
+
+enum CommissionModel {
+  TRAILING_REV_SHARE   // % of monthly realized billing for N months
+  FIXED_BOUNTY         // Fixed ₹ on first paid corporate invoice
+  UNIT_VOLUME_KICKBACK // ₹ per garment / kg processed
+}
+
+enum PayoutStatus {
+  PENDING   // Accrued upon invoice realization
+  APPROVED  // Verified by finance admin
+  PAID      // Disbursed via NEFT/UPI/Store Credit
+  VOIDED    // Cancelled / Invoice refunded
+}
+
+model AffiliatePartner {
+  id              String           @id @default(cuid())
+  organizationId  String
+  code            String           // e.g. "HOTEL-RADISSON"
+  name            String
+  contactPerson   String
+  mobile          String
+  email           String?
+  partnerType     PartnerType      @default(HOTEL_CONCIERGE)
+  commissionModel CommissionModel  @default(TRAILING_REV_SHARE)
+  commissionRate  Float            // 5.0 for 5%, or 5000 for ₹5000 bounty
+  trailingMonths  Int?             @default(12) // Rev-share lifespan
+  
+  // Tax & Settlement details
+  panNumber       String?
+  gstin           String?
+  bankName        String?
+  accountNumber   String?
+  ifscCode        String?
+  upiId           String?
+  preferCredits   Boolean          @default(false) // Barter credits instead of cash
+  
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  referredClients Customer[]
+  commissions     AffiliateCommission[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, partnerType])
+}
+
+model AffiliateCommission {
+  id                String            @id @default(cuid())
+  organizationId    String
+  partnerId         String
+  customerId        String            // Bound B2B corporate client
+  invoiceId         String?           // Paid invoice trigger
+  orderId           String?           // Associated order
+  
+  grossAmountPaise  Int               // Gross calculated commission
+  tdsDeductedPaise  Int               @default(0) // 5% Section 194H TDS
+  netPayablePaise   Int               // Net payable
+  
+  status            PayoutStatus      @default(PENDING)
+  payoutMethod      String?           // NEFT | UPI | STORE_CREDIT
+  paidAt            DateTime?
+  paymentReference  String?           // Bank UTR or Credit Note ID
+  notes             String?
+
+  partner           AffiliatePartner  @relation(fields: [partnerId], references: [id])
+  customer          Customer          @relation(fields: [customerId], references: [id])
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([organizationId, partnerId, status])
+  @@index([customerId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// B2B COMMERCIAL CONTRACTS, PROPOSALS & PROFORMA INVOICES
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum ProformaStatus {
+  DRAFT
+  ISSUED
+  ADVANCE_PAID
+  CONVERTED_TO_ORDER
+  CANCELLED
+}
+
+model B2BProposal {
+  id                      String         @id @default(cuid())
+  organizationId          String
+  proposalNumber          String         // e.g. PROP-202610-001
+  customerId              String
+  companyName             String
+  contactPerson           String?
+  contactMobile           String?
+  contactEmail            String?
+  validUntil              DateTime?
+  billingCycle            String         @default("NET_30") // NET_7, NET_15, NET_30, NET_45, WEEKLY
+  estimatedMonthlyPcs     Int            @default(100)
+  estimatedMonthlyPaise   Int            @default(0)
+  rateSchedule            Json           // Array of { serviceKey, garmentType, negotiatedRatePaise, standardRatePaise, discountPercent }
+  slaHours                Int            @default(48)
+  pickupFrequency         String         @default("3x Per Week") // Daily, 3x Per Week, On Demand
+  specialTerms            String?
+  status                  ProposalStatus @default(DRAFT)
+  sentAt                  DateTime?
+  acceptedAt              DateTime?
+  notes                   String?
+
+  organization            Organization   @relation(fields: [organizationId], references: [id])
+  customer                Customer       @relation(fields: [customerId], references: [id])
+
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  @@unique([organizationId, proposalNumber])
+  @@index([organizationId, status])
+  @@index([customerId])
+}
+
+model B2BProformaInvoice {
+  id                      String         @id @default(cuid())
+  organizationId          String
+  piNumber                String         // e.g. PI-202610-PP-CBE-01-001
+  customerId              String
+  companyName             String
+  gstin                   String?
+  companyAddress          String?
+  contactPerson           String?
+  contactMobile           String?
+  locationId              String?        // Assigned branch
+  lineItems               Json           // Array of { description, sacCode, quantity, unitRatePaise, taxablePaise, cgstPaise, sgstPaise, totalPaise }
+  taxablePaise            Int            @default(0)
+  cgstPaise               Int            @default(0)
+  sgstPaise               Int            @default(0)
+  igstPaise               Int            @default(0)
+  grandTotalPaise         Int            @default(0)
+  validUntil              DateTime?
+  paymentTerms            String         @default("100% Advance before processing")
+  bankDetails             Json?          // { bankName, accountNumber, ifscCode, upiId }
+  status                  ProformaStatus @default(DRAFT)
+  convertedOrderId        String?        // Link to Order when converted
+  notes                   String?
+
+  organization            Organization   @relation(fields: [organizationId], references: [id])
+  customer                Customer       @relation(fields: [customerId], references: [id])
+
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  @@unique([organizationId, piNumber])
+  @@index([organizationId, status])
+  @@index([customerId])
+}
+
+
+
+
+
+
+

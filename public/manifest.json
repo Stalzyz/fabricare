@@ -1,0 +1,17 @@
+{
+  "name": "Fabricare • Grekam Dry Cleaners",
+  "short_name": "Fabricare",
+  "description": "Enterprise Dry Cleaning Operations & POS Management System",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#0B100E",
+  "theme_color": "#173D32",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+input, button, textarea, select {
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* ─── Standardized SaaS Responsive Breakpoint Utilities ─── */
+@media (max-width: 767px) {
+  html, body {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .fabricare-sidebar {
+    display: none !important;
+  }
+  .fabricare-hamburger-btn {
+    display: flex !important;
+  }
+  .fabricare-topbar-search {
+    display: none !important;
+  }
+  .fabricare-user-name {
+    display: none !important;
+  }
+  .fabricare-location-select {
+    display: none !important;
+  }
+  .fabricare-new-order-text {
+    display: none !important;
+  }
+  .fabricare-mobile-subbar {
+    display: flex !important;
+  }
+  .fabricare-mobile-dock {
+    display: flex !important;
+  }
+  .fabricare-dashboards-switcher {
+    display: none !important;
+  }
+  .fabricare-orders-table-desktop {
+    display: none !important;
+  }
+  .fabricare-orders-cards-mobile {
+    display: flex !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .fabricare-sidebar {
+    width: 68px !important;
+    min-width: 68px !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .fabricare-mobile-drawer,
+  .fabricare-mobile-overlay,
+  .fabricare-mobile-subbar,
+  .fabricare-mobile-dock {
+    display: none !important;
+  }
+}
+
+/* ─── POS Dual Panel & Mobile Responsiveness ─── */
+@media (min-width: 1024px) {
+  .fabricare-pos-grid {
+    display: grid !important;
+    grid-template-columns: 1.7fr 1.1fr !important;
+    gap: 24px !important;
+  }
+  .fabricare-pos-mobile-tabs {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .fabricare-pos-grid {
+    display: block !important;
+  }
+  .fabricare-pos-mobile-tabs {
+    display: flex !important;
+  }
+  .fabricare-mobile-hidden {
+    display: none !important;
+  }
+  .fabricare-pos-col-ticket > div {
+    position: static !important;
+  }
+}
+
