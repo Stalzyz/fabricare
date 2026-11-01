@@ -606,7 +606,7 @@ export default function Pos() {
       {/* ─── Top Header Banner ─── */}
       <div
         style={{
-          padding: "16px clamp(16px, 2.5vw, 32px)",
+          padding: "14px clamp(14px, 2.5vw, 32px)",
           backgroundColor: colors.card,
           borderBottom: `1px solid ${colors.border}`,
           display: "flex",
@@ -614,9 +614,11 @@ export default function Pos() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: "12px",
+          maxWidth: "100%",
+          boxSizing: "border-box",
         }}
       >
-        <div>
+        <div style={{ minWidth: 0, maxWidth: "100%" }}>
           <h1 style={{ margin: 0, fontSize: "17px", fontWeight: "600", letterSpacing: "-0.2px" }}>
             Counter POS & Garment Intake
           </h1>
@@ -625,83 +627,95 @@ export default function Pos() {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", minWidth: 0, maxWidth: "100%", flex: "1 1 auto" }}>
           {/* Dual-Tier Store Brand Badge */}
           {activeLoc && (
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "10px",
-                padding: "6px 12px",
-                borderRadius: "8px",
+                gap: "8px",
+                padding: "6px 10px",
+                borderRadius: "6px",
                 border: `1px solid ${isPoshBranch ? (isDarkMode ? "#78350F" : "#FDE68A") : (isDarkMode ? "#064E3B" : "#A7F3D0")}`,
                 backgroundColor: isPoshBranch ? (isDarkMode ? "rgba(217, 119, 6, 0.12)" : "#FFFBEB") : (isDarkMode ? "rgba(5, 150, 105, 0.12)" : "#ECFDF5"),
+                minWidth: 0,
+                maxWidth: "100%",
               }}
             >
               <span
                 style={{
                   fontSize: "10px",
                   fontWeight: 700,
-                  letterSpacing: "0.5px",
-                  padding: "3px 7px",
+                  letterSpacing: "0.4px",
+                  padding: "3px 6px",
                   borderRadius: "4px",
                   backgroundColor: isPoshBranch ? (isDarkMode ? "#B45309" : "#FEF3C7") : (isDarkMode ? "#047857" : "#D1FAE5"),
                   color: isPoshBranch ? (isDarkMode ? "#FDE68A" : "#92400E") : (isDarkMode ? "#A7F3D0" : "#065F46"),
+                  flexShrink: 0,
                 }}
               >
-                {isPoshBranch ? "POSH / LUXURY" : "LOCAL / ESSENTIALS"}
+                {isPoshBranch ? "POSH" : "ESSENTIALS"}
               </span>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: colors.textPrimary }}>
+              <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                <span style={{ fontSize: "12px", fontWeight: 700, color: colors.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {storeBrandName}
                 </span>
-                <span style={{ fontSize: "10px", color: colors.textMuted }}>
+                <span style={{ fontSize: "10px", color: colors.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {activeLoc?.effectivePriceList?.name ? `Card: ${activeLoc.effectivePriceList.name}` : storeTagline}
                 </span>
               </div>
             </div>
           )}
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "12px", color: colors.textSecondary, fontWeight: "500" }}>Intake Store:</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, maxWidth: "100%", flex: "1 1 170px" }}>
+            <span style={{ fontSize: "12px", color: colors.textSecondary, fontWeight: "500", whiteSpace: "nowrap", flexShrink: 0 }}>Store:</span>
             <select
               value={loc}
               onChange={(e) => setLoc(e.target.value)}
+              aria-label="Intake store"
               style={{
+                flex: 1,
+                minWidth: 0,
+                maxWidth: "100%",
                 backgroundColor: colors.cardSubtle,
                 color: colors.textPrimary,
                 border: `1px solid ${colors.border}`,
-                padding: "8px 12px",
-                borderRadius: "8px",
+                padding: "8px 10px",
+                borderRadius: "6px",
                 fontSize: "13px",
                 fontWeight: 600,
                 outline: "none",
                 cursor: "pointer",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               {locs.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.name} ({l.code}) • {l.branchTier === "POSH" ? "Posh Luxury" : "Local Everyday"}
+                  {l.name || l.code}
                 </option>
               ))}
             </select>
           </div>
 
           <button
+            type="button"
             onClick={() => setFastMode(!fastMode)}
             style={{
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               gap: "6px",
-              padding: "8px 14px",
-              borderRadius: "8px",
+              padding: "8px 12px",
+              borderRadius: "6px",
               border: `1px solid ${fastMode ? colors.accent : colors.border}`,
               backgroundColor: fastMode ? colors.accentBg : colors.cardSubtle,
               color: fastMode ? colors.accent : colors.textSecondary,
               fontSize: "12px",
               fontWeight: 600,
               cursor: "pointer",
+              flexShrink: 0,
             }}
           >
             <span>{fastMode ? "Fast" : "Detailed"}</span>
@@ -710,17 +724,18 @@ export default function Pos() {
           <Link
             href="/pickup-point"
             style={{
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               gap: "6px",
               backgroundColor: colors.cardSubtle,
               color: colors.textPrimary,
               border: `1px solid ${colors.border}`,
-              padding: "8px 14px",
-              borderRadius: "8px",
+              padding: "8px 12px",
+              borderRadius: "6px",
               fontSize: "12px",
               fontWeight: 500,
               textDecoration: "none",
+              flexShrink: 0,
             }}
           >
             <Icons.Store size={14} />
@@ -740,7 +755,7 @@ export default function Pos() {
       />
 
       {/* ─── Main Content ─── */}
-      <main style={{ padding: "clamp(12px, 2vw, 24px) clamp(12px, 2.5vw, 32px)", boxSizing: "border-box" }}>
+      <div style={{ padding: "clamp(12px, 2vw, 24px) clamp(0px, 1vw, 8px)", boxSizing: "border-box", minWidth: 0, maxWidth: "100%" }}>
         {msg && (
           <div
             style={{
@@ -2393,7 +2408,7 @@ export default function Pos() {
             </button>
           </div>
         )}
-      </main>
+      </div>
     </AppShell>
   );
 }

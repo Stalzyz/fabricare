@@ -133,27 +133,34 @@ export default function PickupPointDashboard() {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ fontSize: "12px", color: colors.textMuted, fontWeight: 500 }}>Active Branch:</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: 0, maxWidth: "100%", flex: "1 1 180px" }}>
+            <span style={{ fontSize: "12px", color: colors.textMuted, fontWeight: 500, whiteSpace: "nowrap", flexShrink: 0 }}>Branch:</span>
             <select
               value={selectedLocId}
               onChange={(e) => setSelectedLocId(e.target.value)}
+              aria-label="Active branch"
               style={{
+                flex: 1,
+                minWidth: 0,
+                maxWidth: "100%",
                 backgroundColor: colors.cardSubtle,
                 color: colors.textPrimary,
                 border: `1px solid ${colors.border}`,
-                padding: "8px 12px",
-                borderRadius: "8px",
+                padding: "8px 10px",
+                borderRadius: "6px",
                 fontSize: "13px",
                 fontWeight: 600,
                 outline: "none",
                 cursor: "pointer",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {loc.name} ({loc.code})
+                  {loc.name || loc.code}
                 </option>
               ))}
             </select>

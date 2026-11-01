@@ -445,68 +445,28 @@ export default function StoreKioskPage() {
             </div>
           )}
 
-          {/* Minimal Light / Dark Switch */}
+          {/* Single-Icon Light / Dark Switch */}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
             title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
             style={{
-              display: "flex",
+              width: "38px",
+              height: "38px",
+              display: "inline-flex",
               alignItems: "center",
-              gap: "6px",
+              justifyContent: "center",
               backgroundColor: colors.cardSubtle,
               border: `1px solid ${colors.border}`,
-              borderRadius: "8px",
-              padding: "5px 10px 5px 6px",
-              minHeight: "36px",
+              borderRadius: "6px",
+              color: colors.textPrimary,
               cursor: "pointer",
-              userSelect: "none",
+              flexShrink: 0,
               fontFamily: "inherit",
             }}
           >
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "24px",
-                height: "24px",
-                borderRadius: "6px",
-                backgroundColor: !isDarkMode ? colors.card : "transparent",
-                color: !isDarkMode ? colors.accent : colors.textMuted,
-                transition: "background-color 0.15s ease",
-              }}
-            >
-              <Icons.Sun />
-            </span>
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "24px",
-                height: "24px",
-                borderRadius: "6px",
-                backgroundColor: isDarkMode ? colors.border : "transparent",
-                color: isDarkMode ? "#facc15" : colors.textMuted,
-                transition: "background-color 0.15s ease",
-              }}
-            >
-              <Icons.Moon />
-            </span>
-            <span
-              style={{
-                fontSize: "11px",
-                fontWeight: "600",
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-                color: colors.textSecondary,
-                paddingRight: "4px",
-              }}
-            >
-              {isDarkMode ? "Dark" : "Light"}
-            </span>
+            {isDarkMode ? <Icons.Sun /> : <Icons.Moon />}
           </button>
 
           {mode !== "HOME" && (

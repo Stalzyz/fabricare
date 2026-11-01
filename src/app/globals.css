@@ -29,6 +29,12 @@ input, button, textarea, select {
   font-family: inherit;
 }
 
+select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
 /* Accessible keyboard focus indicator (overrides inline outline: none for keyboard users) */
 :where(a:any-link, button, input, select, textarea, [role="button"]):focus-visible {
   outline: 2px solid var(--brand-accent, #173D32) !important;
@@ -111,7 +117,7 @@ input, button, textarea, select {
     display: flex !important;
   }
   .fabricare-mobile-dock {
-    display: flex !important;
+    display: grid !important;
   }
   .fabricare-dashboards-switcher {
     display: none !important;

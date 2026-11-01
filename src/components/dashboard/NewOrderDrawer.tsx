@@ -316,7 +316,7 @@ export function NewOrderDrawer({
             >
               {pickupPoints.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {loc.name} ({loc.code})
+                  {loc.name || loc.code}
                 </option>
               ))}
             </select>

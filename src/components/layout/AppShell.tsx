@@ -505,13 +505,13 @@ export function AppShell({
           overflowX: "hidden",
         }}
       >
-        {/* ─── TOPBAR ─── */}
+        {/* ─── CLEAN MINIMAL TOPBAR (Logo + Single-Icon Theme Toggle Only) ─── */}
         <header
           style={{
-            height: "60px",
+            height: "56px",
             backgroundColor: colors.card,
             borderBottom: `1px solid ${colors.border}`,
-            padding: "0 clamp(12px, 3vw, 24px)",
+            padding: "0 clamp(14px, 3vw, 24px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -522,360 +522,72 @@ export function AppShell({
             gap: "12px",
           }}
         >
-          {/* Left: Mobile Menu Toggle & Breadcrumb */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
-            {/* Hamburger button visible on mobile (< 768px) */}
-            <button
-              onClick={() => setMobileDrawerOpen(true)}
-              className="fabricare-hamburger-btn"
-              aria-label="Open navigation menu"
-              style={{
-                background: "transparent",
-                border: "none",
-                color: colors.textPrimary,
-                padding: "8px",
-                cursor: "pointer",
-                display: "none",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: "6px",
-              }}
-            >
-              <Icons.Menu size={20} />
-            </button>
-
-            {/* Breadcrumb */}
-            <nav
-              aria-label="Breadcrumb"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: colors.textMuted,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {breadcrumbs.map((b, idx) => (
-                <React.Fragment key={idx}>
-                  {idx > 0 && <Icons.ChevronRight size={12} style={{ color: colors.textMuted }} />}
-                  {b.href && idx < breadcrumbs.length - 1 ? (
-                    <Link
-                      href={b.href}
-                      style={{
-                        color: colors.textSecondary,
-                        textDecoration: "none",
-                        transition: "color 0.15s ease",
-                      }}
-                    >
-                      {b.label}
-                    </Link>
-                  ) : (
-                    <span style={{ color: colors.textPrimary, fontWeight: 600 }}>{b.label}</span>
-                  )}
-                </React.Fragment>
-              ))}
-            </nav>
-          </div>
-
-          {/* Right: Search, Location Filter, Notifications, Theme, Profile, Actions */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
-            {/* Global Search Input */}
-            {onSearchChange && (
-              <div
-                className="fabricare-topbar-search"
-                style={{
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <div
-                  style={{
-                    position: "absolute",
-                    left: "10px",
-                    display: "flex",
-                    alignItems: "center",
-                    pointerEvents: "none",
-                    color: colors.textMuted,
-                  }}
-                >
-                  <Icons.Search size={15} />
-                </div>
-                <input
-                  type="text"
-                  value={searchValue}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Global search (order #, phone)..."
-                  style={{
-                    width: "220px",
-                    padding: "7px 12px 7px 32px",
-                    fontSize: "13px",
-                    borderRadius: "8px",
-                    border: `1px solid ${colors.border}`,
-                    backgroundColor: colors.bg,
-                    color: colors.textPrimary,
-                    outline: "none",
-                    transition: "border-color 0.15s ease, width 0.2s ease",
-                  }}
-                />
-              </div>
-            )}
-
-            {/* Dynamic Location Filter */}
-            {onLocationChange && locations.length > 0 && (
-              <div
-                className="fabricare-location-select"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  position: "relative",
-                }}
-              >
-                <select
-                  value={selectedLocation}
-                  onChange={(e) => onLocationChange(e.target.value)}
-                  aria-label="Filter by location"
-                  style={{
-                    padding: "7px 28px 7px 10px",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                    borderRadius: "8px",
-                    border: `1px solid ${colors.border}`,
-                    backgroundColor: colors.card,
-                    color: colors.textPrimary,
-                    cursor: "pointer",
-                    outline: "none",
-                    appearance: "none",
-                    WebkitAppearance: "none",
-                    maxWidth: "180px",
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  <option value="ALL">All Pickup Points ({locations.filter(l => l.locationType === "PICKUP_POINT").length})</option>
-                  {locations.map((loc) => (
-                    <option key={loc.id} value={loc.id}>
-                      {loc.name} ({loc.code})
-                    </option>
-                  ))}
-                </select>
-                <span
-                  style={{
-                    position: "absolute",
-                    right: "10px",
-                    pointerEvents: "none",
-                    color: colors.textMuted,
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  <Icons.ChevronDown size={13} />
-                </span>
-              </div>
-            )}
-
-            {/* Notifications Button */}
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen(!notificationsOpen)}
-              aria-label="View notifications"
-              aria-expanded={notificationsOpen}
-              style={{
-                background: "transparent",
-                border: `1px solid ${colors.border}`,
-                borderRadius: "6px",
-                width: "36px",
-                height: "36px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: colors.textSecondary,
-                cursor: "pointer",
-                position: "relative",
-              }}
-            >
-              <Icons.Bell size={16} />
-              <span
-                style={{
-                  position: "absolute",
-                  top: "7px",
-                  right: "7px",
-                  width: "6px",
-                  height: "6px",
-                  borderRadius: "50%",
-                  backgroundColor: colors.accent,
-                }}
-              />
-            </button>
-
-            {/* Universal Light/Dark Theme Switch */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${isDarkMode ? "light" : "dark"} theme`}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                backgroundColor: colors.cardSubtle,
-                border: `1px solid ${colors.border}`,
-                borderRadius: "6px",
-                padding: "2px",
-                cursor: "pointer",
-                gap: "2px",
-                minHeight: "36px",
-              }}
-            >
-              <span
-                style={{
-                  padding: "5px 7px",
-                  borderRadius: "4px",
-                  backgroundColor: !isDarkMode ? colors.card : "transparent",
-                  color: !isDarkMode ? colors.accent : colors.textMuted,
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <Icons.Sun size={13} />
-              </span>
-              <span
-                style={{
-                  padding: "5px 7px",
-                  borderRadius: "4px",
-                  backgroundColor: isDarkMode ? colors.card : "transparent",
-                  color: isDarkMode ? colors.accent : colors.textMuted,
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <Icons.Moon size={13} />
-              </span>
-            </button>
-
-            {/* User Profile Chip */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "4px 8px 4px 4px",
-                borderRadius: "6px",
-                backgroundColor: colors.cardSubtle,
-              }}
-            >
-              <div
-                style={{
-                  width: "26px",
-                  height: "26px",
-                  borderRadius: "6px",
-                  backgroundColor: colors.accentBg,
-                  color: colors.accent,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontWeight: 600,
-                  fontSize: "11px",
-                }}
-              >
-                {userName.split(" ").map(n => n[0]).join("").slice(0, 2)}
-              </div>
-              <div className="fabricare-user-name" style={{ display: "flex", flexDirection: "column", lineHeight: "1.1" }}>
-                <span style={{ fontSize: "12px", fontWeight: 600, color: colors.textPrimary }}>
-                  {userName}
-                </span>
-                <span style={{ fontSize: "10px", color: colors.textMuted }}>
-                  {userRole}
-                </span>
-              </div>
-            </div>
-
-            {/* "+ Order" Primary Action Button */}
-            {onNewOrderClick && (
-              <button
-                onClick={onNewOrderClick}
-                style={{
-                  padding: "7px 12px",
-                  borderRadius: "8px",
-                  backgroundColor: colors.accent,
-                  color: "#ffffff",
-                  border: "none",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  transition: "background-color 0.15s ease",
-                  minHeight: "36px",
-                }}
-                onMouseOver={(e) => (e.currentTarget.style.backgroundColor = colors.accentHover)}
-                onMouseOut={(e) => (e.currentTarget.style.backgroundColor = colors.accent)}
-              >
-                <Icons.Plus size={15} />
-                <span className="fabricare-new-order-text">+ Order</span>
-              </button>
-            )}
-
-            {headerActions}
-          </div>
-        </header>
-
-        {/* Mobile Location Selector Bar (< 768px) */}
-        {onLocationChange && locations.length > 0 && (
-          <div
-            className="fabricare-mobile-subbar"
+          {/* Left: Brand Logo */}
+          <Link
+            href="/admin"
             style={{
-              display: "none",
-              padding: "8px 14px",
-              backgroundColor: colors.card,
-              borderBottom: `1px solid ${colors.border}`,
+              display: "inline-flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "10px",
+              textDecoration: "none",
+              color: colors.textPrimary,
+              minWidth: 0,
             }}
           >
-            <div style={{ flex: 1, position: "relative", display: "flex", alignItems: "center" }}>
-              <select
-                value={selectedLocation}
-                onChange={(e) => onLocationChange(e.target.value)}
-                aria-label="Filter location mobile"
-                style={{
-                  width: "100%",
-                  padding: "7px 26px 7px 10px",
-                  fontSize: "12.5px",
-                  fontWeight: 500,
-                  borderRadius: "6px",
-                  border: `1px solid ${colors.border}`,
-                  backgroundColor: colors.bg,
-                  color: colors.textPrimary,
-                  outline: "none",
-                  appearance: "none",
-                }}
-              >
-                <option value="ALL">All Pickup Points ({locations.filter(l => l.locationType === "PICKUP_POINT").length})</option>
-                {locations.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {loc.name} ({loc.code})
-                  </option>
-                ))}
-              </select>
-              <span
-                style={{
-                  position: "absolute",
-                  right: "10px",
-                  pointerEvents: "none",
-                  color: colors.textMuted,
-                  display: "flex",
-                }}
-              >
-                <Icons.ChevronDown size={12} />
-              </span>
+            <div
+              style={{
+                width: "30px",
+                height: "30px",
+                borderRadius: "6px",
+                backgroundColor: colors.accent,
+                color: "#FFFFFF",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: 700,
+                fontSize: "15px",
+                letterSpacing: "-0.5px",
+                flexShrink: 0,
+              }}
+            >
+              F
             </div>
-          </div>
-        )}
+            <span
+              style={{
+                fontSize: "15px",
+                fontWeight: 700,
+                letterSpacing: "-0.02em",
+                lineHeight: 1.2,
+                whiteSpace: "nowrap",
+              }}
+            >
+              Fabricare
+            </span>
+          </Link>
+
+          {/* Right: Single-Icon Light/Dark Theme Swap */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+            style={{
+              width: "38px",
+              height: "38px",
+              borderRadius: "6px",
+              border: `1px solid ${colors.border}`,
+              backgroundColor: colors.cardSubtle,
+              color: colors.textPrimary,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              flexShrink: 0,
+              transition: "background-color 0.15s ease, border-color 0.15s ease",
+            }}
+          >
+            {isDarkMode ? <Icons.Sun size={17} /> : <Icons.Moon size={17} />}
+          </button>
+        </header>
 
         {/* ─── PAGE MAIN ─── */}
         <main
@@ -888,11 +600,79 @@ export function AppShell({
             margin: "0 auto",
           }}
         >
+          {((onLocationChange && locations.length > 0) || headerActions) && (
+            <div
+              style={{
+                marginBottom: "16px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "10px",
+                minWidth: 0,
+                maxWidth: "100%",
+              }}
+            >
+              {onLocationChange && locations.length > 0 ? (
+                <div style={{ flex: "1 1 180px", maxWidth: "260px", minWidth: 0, position: "relative", display: "flex", alignItems: "center" }}>
+                  <select
+                    value={selectedLocation}
+                    onChange={(e) => onLocationChange(e.target.value)}
+                    aria-label="Filter by pickup point"
+                    style={{
+                      width: "100%",
+                      minWidth: 0,
+                      maxWidth: "100%",
+                      padding: "8px 28px 8px 12px",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      borderRadius: "6px",
+                      border: `1px solid ${colors.border}`,
+                      backgroundColor: colors.card,
+                      color: colors.textPrimary,
+                      outline: "none",
+                      appearance: "none",
+                      WebkitAppearance: "none",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    <option value="ALL">All Pickup Points</option>
+                    {locations.map((loc) => (
+                      <option key={loc.id} value={loc.id}>
+                        {loc.name || loc.code}
+                      </option>
+                    ))}
+                  </select>
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: "10px",
+                      pointerEvents: "none",
+                      color: colors.textMuted,
+                      display: "flex",
+                    }}
+                  >
+                    <Icons.ChevronDown size={12} />
+                  </span>
+                </div>
+              ) : (
+                <div />
+              )}
+
+              {headerActions && (
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
+                  {headerActions}
+                </div>
+              )}
+            </div>
+          )}
           {children}
         </main>
       </div>
 
-      {/* ─── MOBILE BOTTOM APP DOCK (NATIVE APP FEEL) ─── */}
+      {/* ─── MOBILE BOTTOM APP DOCK (POS CENTER FAB) ─── */}
       <nav
         className="fabricare-mobile-dock"
         aria-label="Mobile dock"
@@ -901,17 +681,18 @@ export function AppShell({
           bottom: 0,
           left: 0,
           right: 0,
-          height: "calc(56px + env(safe-area-inset-bottom, 0px))",
+          height: "calc(60px + env(safe-area-inset-bottom, 0px))",
           paddingBottom: "env(safe-area-inset-bottom, 0px)",
           backgroundColor: colors.card,
           borderTop: `1px solid ${colors.border}`,
           display: "none",
+          gridTemplateColumns: "repeat(5, 1fr)",
           alignItems: "center",
-          justifyContent: "space-around",
+          justifyItems: "center",
           zIndex: 50,
         }}
       >
-        {/* Tab 1: Dashboard */}
+        {/* Slot 1: Dashboard (HQ) */}
         <Link
           href="/admin"
           aria-current={pathname === "/admin" ? "page" : undefined}
@@ -925,7 +706,7 @@ export function AppShell({
             color: pathname === "/admin" ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: pathname === "/admin" ? 600 : 500,
-            padding: "4px 8px",
+            padding: "4px 6px",
             minWidth: "48px",
             minHeight: "44px",
           }}
@@ -934,60 +715,7 @@ export function AppShell({
           <span>HQ</span>
         </Link>
 
-        {/* Tab 2: POS */}
-        <Link
-          href="/pos"
-          aria-current={(pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? "page" : undefined}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "2px",
-            textDecoration: "none",
-            color: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? colors.accent : colors.textMuted,
-            fontSize: "10px",
-            fontWeight: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? 600 : 500,
-            padding: "4px 8px",
-            minWidth: "48px",
-            minHeight: "44px",
-          }}
-        >
-          <Icons.POS size={18} />
-          <span>POS</span>
-        </Link>
-
-        {/* Tab 3: Center Direct Intake Action */}
-        <button
-          type="button"
-          onClick={() => {
-            if (onNewOrderClick) onNewOrderClick();
-            else window.location.href = "/pos";
-          }}
-          aria-label="Intake new order"
-          style={{
-            height: "36px",
-            padding: "0 12px",
-            borderRadius: "6px",
-            backgroundColor: colors.accent,
-            color: "#FFFFFF",
-            border: "none",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "4px",
-            fontSize: "11px",
-            fontWeight: 600,
-            cursor: "pointer",
-            flexShrink: 0,
-            minHeight: "44px",
-          }}
-        >
-          <Icons.Plus size={16} />
-          <span>Intake</span>
-        </button>
-
-        {/* Tab 4: Orders */}
+        {/* Slot 2: Orders */}
         <Link
           href="/admin/orders"
           aria-current={(pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? "page" : undefined}
@@ -1001,7 +729,7 @@ export function AppShell({
             color: (pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: (pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? 600 : 500,
-            padding: "4px 8px",
+            padding: "4px 6px",
             minWidth: "48px",
             minHeight: "44px",
           }}
@@ -1010,7 +738,57 @@ export function AppShell({
           <span>Orders</span>
         </Link>
 
-        {/* Tab 5: More Hubs Drawer */}
+        {/* Slot 3: Center POS FAB Button */}
+        <Link
+          href="/pos"
+          aria-current={(pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? "page" : undefined}
+          aria-label="Open POS terminal"
+          style={{
+            height: "44px",
+            minWidth: "64px",
+            padding: "0 14px",
+            borderRadius: "8px",
+            backgroundColor: colors.accent,
+            color: isDarkMode ? "#0B100E" : "#FFFFFF",
+            textDecoration: "none",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "5px",
+            fontSize: "12px",
+            fontWeight: 700,
+            flexShrink: 0,
+            minHeight: "44px",
+          }}
+        >
+          <Icons.POS size={17} />
+          <span>POS</span>
+        </Link>
+
+        {/* Slot 4: Factory */}
+        <Link
+          href="/factory"
+          aria-current={(pathname?.startsWith("/factory") || pathname?.startsWith("/driver")) ? "page" : undefined}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "2px",
+            textDecoration: "none",
+            color: (pathname?.startsWith("/factory") || pathname?.startsWith("/driver")) ? colors.accent : colors.textMuted,
+            fontSize: "10px",
+            fontWeight: (pathname?.startsWith("/factory") || pathname?.startsWith("/driver")) ? 600 : 500,
+            padding: "4px 6px",
+            minWidth: "48px",
+            minHeight: "44px",
+          }}
+        >
+          <Icons.Factory size={18} />
+          <span>Factory</span>
+        </Link>
+
+        {/* Slot 5: More Hubs Drawer */}
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
@@ -1027,7 +805,7 @@ export function AppShell({
             color: colors.textMuted,
             fontSize: "10px",
             fontWeight: 500,
-            padding: "4px 8px",
+            padding: "4px 6px",
             minWidth: "48px",
             minHeight: "44px",
             cursor: "pointer",
@@ -1043,29 +821,11 @@ export function AppShell({
           .fabricare-sidebar {
             display: none !important;
           }
-          .fabricare-hamburger-btn {
-            display: flex !important;
-          }
-          .fabricare-topbar-search {
-            display: none !important;
-          }
-          .fabricare-user-name {
-            display: none !important;
-          }
-          .fabricare-location-select {
-            display: none !important;
-          }
-          .fabricare-new-order-text {
-            display: none !important;
-          }
-          .fabricare-mobile-subbar {
-            display: flex !important;
-          }
           .fabricare-mobile-dock {
-            display: flex !important;
+            display: grid !important;
           }
           main {
-            padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+            padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
           }
         }
         @media (min-width: 768px) and (max-width: 1023px) {
@@ -1076,9 +836,6 @@ export function AppShell({
         }
         @media (min-width: 768px) {
           .fabricare-mobile-drawer, .fabricare-mobile-overlay {
-            display: none !important;
-          }
-          .fabricare-mobile-subbar {
             display: none !important;
           }
           .fabricare-mobile-dock {

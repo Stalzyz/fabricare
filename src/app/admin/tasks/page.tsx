@@ -416,7 +416,7 @@ export default function EmployeeTasksPage() {
               <option value="ALL">All Branches & Plants</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {loc.code} - {loc.name}
+                  {loc.name || loc.code}
                 </option>
               ))}
             </select>

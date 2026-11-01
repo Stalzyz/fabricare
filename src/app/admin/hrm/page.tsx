@@ -966,7 +966,7 @@ export default function HRMManagementPage() {
                       <select required value={newEmployee.locationId} onChange={(e) => setNewEmployee({ ...newEmployee, locationId: e.target.value })} style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: `1px solid ${colors.border}`, backgroundColor: colors.bg, color: colors.textPrimary, fontSize: "13px", marginTop: "4px" }}>
                         <option value="">-- Select Branch Location --</option>
                         {(data?.locations || []).map((l: any) => (
-                          <option key={l.id} value={l.id}>{l.name} ({l.code}) • {l.locationType}</option>
+                          <option key={l.id} value={l.id}>{l.name || l.code}</option>
                         ))}
                       </select>
                     </div>
@@ -1052,7 +1052,7 @@ export default function HRMManagementPage() {
                       <select value={editEmployee.locationId || ""} onChange={(e) => setEditEmployee({ ...editEmployee, locationId: e.target.value })} style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: `1px solid ${colors.border}`, backgroundColor: colors.bg, color: colors.textPrimary, fontSize: "13px", marginTop: "4px" }}>
                         <option value="">-- Unassigned / HQ Global --</option>
                         {(data?.locations || []).map((l: any) => (
-                          <option key={l.id} value={l.id}>{l.name} ({l.code}) • {l.locationType}</option>
+                          <option key={l.id} value={l.id}>{l.name || l.code}</option>
                         ))}
                       </select>
                     </div>
@@ -1131,7 +1131,7 @@ export default function HRMManagementPage() {
                   <div>
                     <label style={{ fontSize: "12px", fontWeight: 600, color: colors.textSecondary }}>Branch / Factory Location</label>
                     <select value={shiftForm.locationId} onChange={(e) => setShiftForm({ ...shiftForm, locationId: e.target.value })} style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: `1px solid ${colors.border}`, backgroundColor: colors.bg, color: colors.textPrimary, fontSize: "13px", marginTop: "4px" }}>
-                      {(data?.locations || []).map((l: any) => (<option key={l.id} value={l.id}>{l.name} ({l.code})</option>))}
+                      {(data?.locations || []).map((l: any) => (<option key={l.id} value={l.id}>{l.name || l.code}</option>))}
                     </select>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>

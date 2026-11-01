@@ -222,10 +222,10 @@ export default function OrdersManagementPage() {
                 fontSize: "13px",
               }}
             >
-              <option value="ALL">All Locations</option>
+              <option value="ALL">All Pickup Points</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {loc.code} - {loc.name}
+                  {loc.name || loc.code}
                 </option>
               ))}
             </select>

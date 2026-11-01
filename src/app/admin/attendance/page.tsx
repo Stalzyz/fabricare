@@ -385,7 +385,7 @@ export default function AttendancePage() {
               <option value="ALL">All Branches & Plant</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {loc.code} - {loc.name}
+                  {loc.name || loc.code}
                 </option>
               ))}
             </select>
