@@ -159,40 +159,41 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
             }}
             style={{
               display: "flex",
-              gap: "10px",
+              gap: "8px",
               backgroundColor: colors.card,
-              padding: "8px",
-              borderRadius: "12px",
+              padding: "6px",
+              borderRadius: "8px",
               border: `1px solid ${colors.border}`,
-              boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
             }}
           >
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Enter Order # (e.g. FAB-1001) or Registered Mobile..."
+              placeholder="Enter Order # or Mobile..."
               style={{
                 flex: 1,
-                padding: "10px 14px",
+                padding: "10px 12px",
                 border: "none",
                 backgroundColor: "transparent",
                 color: colors.textPrimary,
                 fontSize: "14px",
-                fontWeight: 600,
+                fontWeight: 500,
                 outline: "none",
+                minHeight: "44px",
               }}
             />
             <button
               type="submit"
               disabled={isLoading || !query.trim()}
               style={{
-                padding: "10px 20px",
-                borderRadius: "8px",
+                padding: "0 18px",
+                minHeight: "44px",
+                borderRadius: "6px",
                 backgroundColor: isDarkMode ? "#2DD4BF" : colors.accent,
                 color: isDarkMode ? "#0B100E" : "#FFFFFF",
                 border: "none",
                 fontSize: "13px",
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
@@ -200,7 +201,7 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
               }}
             >
               <Icons.Search size={16} />
-              {isLoading ? "Searching..." : "Track"}
+              <span>{isLoading ? "Searching..." : "Track"}</span>
             </button>
           </form>
         </div>
@@ -301,16 +302,16 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
               </div>
 
               {/* Progress Milestones Stepper */}
-              <div style={{ marginTop: "32px", marginBottom: "16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", position: "relative" }}>
-                  {/* Connecting Line */}
+              <div style={{ marginTop: "28px", marginBottom: "8px" }}>
+                {/* Desktop Stepper (>= 641px) */}
+                <div className="fabricare-stepper-desktop" style={{ display: "flex", justifyContent: "space-between", position: "relative" }}>
                   <div
                     style={{
                       position: "absolute",
                       top: "14px",
                       left: "5%",
                       right: "5%",
-                      height: "3px",
+                      height: "2px",
                       backgroundColor: colors.border,
                       zIndex: 1,
                     }}
@@ -321,14 +322,13 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
                       top: "14px",
                       left: "5%",
                       width: `${Math.min(100, (data.currentMilestoneIndex / (data.milestones.length - 1)) * 90)}%`,
-                      height: "3px",
+                      height: "2px",
                       backgroundColor: isDarkMode ? "#2DD4BF" : colors.accent,
                       zIndex: 2,
-                      transition: "width 0.4s ease",
+                      transition: "width 0.3s ease",
                     }}
                   />
 
-                  {/* Steps */}
                   {data.milestones.map((m: any, idx: number) => {
                     const isDone = idx < data.currentMilestoneIndex;
                     const isCurrent = idx === data.currentMilestoneIndex;
@@ -347,8 +347,8 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
                       >
                         <div
                           style={{
-                            width: "30px",
-                            height: "30px",
+                            width: "28px",
+                            height: "28px",
                             borderRadius: "50%",
                             backgroundColor: isDone || isCurrent
                               ? isDarkMode
@@ -360,12 +360,11 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            fontSize: "12px",
+                            fontSize: "11px",
                             fontWeight: 700,
-                            boxShadow: isCurrent ? "0 0 0 4px rgba(45, 212, 191, 0.2)" : "none",
                           }}
                         >
-                          {isDone ? <Icons.Check size={14} /> : idx + 1}
+                          {isDone ? <Icons.Check size={13} /> : idx + 1}
                         </div>
                         <div
                           style={{
@@ -378,6 +377,66 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
                           }}
                         >
                           {m.title}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Mobile Stepper (<= 640px) */}
+                <div className="fabricare-stepper-mobile" style={{ display: "none", flexDirection: "column", gap: "12px", padding: "4px 0" }}>
+                  {data.milestones.map((m: any, idx: number) => {
+                    const isDone = idx < data.currentMilestoneIndex;
+                    const isCurrent = idx === data.currentMilestoneIndex;
+
+                    return (
+                      <div key={idx} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        <div
+                          style={{
+                            width: "24px",
+                            height: "24px",
+                            borderRadius: "50%",
+                            backgroundColor: isDone || isCurrent
+                              ? isDarkMode
+                                ? "#2DD4BF"
+                                : colors.accent
+                              : colors.cardSubtle,
+                            color: isDone || isCurrent ? (isDarkMode ? "#0B100E" : "#FFFFFF") : colors.textMuted,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {isDone ? <Icons.Check size={12} /> : idx + 1}
+                        </div>
+                        <div style={{ flex: 1, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span
+                            style={{
+                              fontSize: "13px",
+                              fontWeight: isCurrent ? 700 : 500,
+                              color: isCurrent ? colors.textPrimary : isDone ? colors.textSecondary : colors.textMuted,
+                            }}
+                          >
+                            {m.title}
+                          </span>
+                          {isCurrent && (
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                                backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.15)" : colors.accentBg,
+                                color: isDarkMode ? "#2DD4BF" : colors.accent,
+                              }}
+                            >
+                              In Progress
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -594,6 +653,25 @@ export default function CustomerTrackingPortal({ initialOrderNumber = "" }: { in
           </div>
         )}
       </div>
+
+      <style jsx global>{`
+        @media (max-width: 640px) {
+          .fabricare-stepper-desktop {
+            display: none !important;
+          }
+          .fabricare-stepper-mobile {
+            display: flex !important;
+          }
+        }
+        @media (min-width: 641px) {
+          .fabricare-stepper-desktop {
+            display: flex !important;
+          }
+          .fabricare-stepper-mobile {
+            display: none !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

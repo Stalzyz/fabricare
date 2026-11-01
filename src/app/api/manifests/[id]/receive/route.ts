@@ -98,6 +98,14 @@ export const POST = route(async (req, actor, { params }) => {
     const appUrl = `${proto}://${host}`;
 
     for (const ord of readyOrders) {
+      const duePaise = ord.totalPaise - ord.paidPaise;
+      const upiId = destLocation?.upiId || "payments@fabricare";
+      const upiIntentUrl =
+        duePaise > 0
+          ? `upi://pay?pa=${upiId}&pn=Fabricare&am=${(duePaise / 100).toFixed(2)}&tr=${ord.orderNumber}&tn=Order_${ord.orderNumber}`
+          : null;
+      const pickupOtp = ord.orderNumber.slice(-4);
+
       dispatchNotification({
         name: "order.ready",
         data: {
@@ -111,8 +119,10 @@ export const POST = route(async (req, actor, { params }) => {
           locationAddress: destLocation?.address,
           locationPhone: destLocation?.phones?.[0],
           itemCount: ord.garments.length,
-          duePaise: ord.totalPaise - ord.paidPaise,
+          duePaise,
           collectionUrl: `${appUrl}/orders/${ord.id}`,
+          pickupOtp,
+          upiIntentUrl,
         },
       }).catch(() => {});
     }

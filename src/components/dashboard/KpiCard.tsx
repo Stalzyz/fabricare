@@ -40,31 +40,26 @@ export function KpiCard({
       }}
       style={{
         backgroundColor: colors.card,
-        borderRadius: "10px",
+        borderRadius: "8px",
         border: `1px solid ${isActive ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.border}`,
-        padding: "clamp(14px, 2vw, 18px)",
+        padding: "clamp(12px, 2vw, 16px)",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         cursor: onClick ? "pointer" : "default",
-        transition: "all 0.15s ease",
-        boxShadow: isActive
-          ? `0 0 0 1px ${isDarkMode ? "#2DD4BF" : colors.accent}`
-          : "0 1px 2px rgba(0, 0, 0, 0.03)",
+        transition: "border-color 0.15s ease",
         position: "relative",
         outline: "none",
-        minHeight: "104px",
+        minHeight: "96px",
       }}
       onMouseOver={(e) => {
         if (onClick && !isActive) {
           e.currentTarget.style.borderColor = colors.borderSubtle;
-          e.currentTarget.style.transform = "translateY(-1px)";
         }
       }}
       onMouseOut={(e) => {
         if (onClick && !isActive) {
           e.currentTarget.style.borderColor = colors.border;
-          e.currentTarget.style.transform = "translateY(0)";
         }
       }}
     >
@@ -72,19 +67,20 @@ export function KpiCard({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
         <span
           style={{
-            fontSize: "13px",
-            fontWeight: 500,
-            color: colors.textSecondary,
-            letterSpacing: "-0.01em",
+            fontSize: "11.5px",
+            fontWeight: 600,
+            color: colors.textMuted,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
           }}
         >
           {title}
         </span>
         <div
           style={{
-            width: "32px",
-            height: "32px",
-            borderRadius: "7px",
+            width: "28px",
+            height: "28px",
+            borderRadius: "6px",
             backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.1)" : colors.accentBg,
             color: isDarkMode ? "#2DD4BF" : colors.accent,
             display: "flex",

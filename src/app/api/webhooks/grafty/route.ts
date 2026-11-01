@@ -114,6 +114,71 @@ export async function POST(req: Request) {
       const appBaseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://fabricare.grekam.in").replace(/\/+$/, "");
       const incomingKeyword = (parsed.text || "").toUpperCase().trim();
 
+      // Check if user is approving or declining a flagged QC defect / stain risk (M2 sign-off)
+      const isQcDecision =
+        incomingKeyword.startsWith("QC_APPROVE_") ||
+        incomingKeyword.startsWith("QC_RETURN_") ||
+        incomingKeyword.startsWith("APPROVE_") ||
+        incomingKeyword.startsWith("DECLINE_");
+
+      if (isQcDecision) {
+        const isApprove = incomingKeyword.includes("APPROVE");
+        const garmentIdentifier = incomingKeyword
+          .replace("QC_APPROVE_", "")
+          .replace("QC_RETURN_", "")
+          .replace("APPROVE_", "")
+          .replace("DECLINE_", "")
+          .trim();
+
+        // Search garment by id or tag code
+        const garment = await db.garment.findFirst({
+          where: {
+            OR: [
+              { id: garmentIdentifier },
+              { tagCode: garmentIdentifier },
+            ],
+            ...(customer ? { order: { customerId: customer.id } } : {}),
+          },
+          include: { order: true },
+        });
+
+        if (garment) {
+          const newStatus = isApprove ? "APPROVED" : "DECLINED";
+          await db.garment.update({
+            where: { id: garment.id },
+            data: {
+              stainApprovalStatus: newStatus,
+              productionStage: isApprove ? "IN_PROCESSING" : "QUALITY_CHECK",
+            },
+          });
+
+          await db.orderStatusHistory.create({
+            data: {
+              orderId: garment.orderId,
+              status: garment.order.status,
+              locationId: garment.originLocationId,
+              note: `Customer via WhatsApp ${newStatus} specialty cleaning for Garment #${garment.tagCode}`,
+            },
+          });
+
+          const replyText = isApprove
+            ? `Thank you ${customer?.name || ""}! Your approval for Garment #${garment.tagCode} (${garment.garmentType}) has been logged. Our master cleaner will proceed with specialized care.`
+            : `Understood ${customer?.name || ""}. Garment #${garment.tagCode} (${garment.garmentType}) will be returned safely without chemical treatment. No additional fee will be applied.`;
+
+          await sendGraftyInteractiveMessage(fromPhone, replyText, [
+            { id: "VIEW_STATUS", title: "Track Order Status" },
+          ]);
+
+          return NextResponse.json({
+            success: true,
+            handled: true,
+            action: isApprove ? "qc_defect_approved" : "qc_defect_declined",
+            garmentId: garment.id,
+            decision: newStatus,
+          });
+        }
+      }
+
       // Check if user is rating 4-5 stars (Google Review prompt)
       const isRatingFiveOrFour =
         incomingKeyword.startsWith("RATE_5") ||

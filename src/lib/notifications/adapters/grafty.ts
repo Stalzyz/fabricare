@@ -154,6 +154,79 @@ export function compileGraftyPayload(
           : undefined,
       };
     }
+
+    case "qc.defect_flagged": {
+      const d = event.data;
+      return {
+        to: phone,
+        type: "template",
+        senderId,
+        template: {
+          name: "fabricare_qc_defect_v1",
+          language: "en",
+          parameters: {
+            customer_name: d.customerName,
+            order_number: d.orderNumber,
+            garment_type: d.garmentType,
+            tag_code: d.tagCode,
+            defect_description: d.defectDescription,
+            extra_amount: d.extraPaise ? formatRupees(d.extraPaise) : "₹0.00",
+            decision_url: d.decisionUrl,
+          },
+        },
+        buttons: [
+          { type: "url", title: "Review & Sign-Off", value: d.decisionUrl },
+        ],
+      };
+    }
+
+    case "manifest.dispatched": {
+      const d = event.data;
+      return {
+        to: phone,
+        type: "template",
+        senderId,
+        template: {
+          name: "fabricare_manifest_dispatched_v1",
+          language: "en",
+          parameters: {
+            manifest_number: d.manifestNumber,
+            source_branch: d.sourceLocationName,
+            destination_branch: d.destinationLocationName,
+            driver_name: d.driverName,
+            garments_count: String(d.garmentCount),
+            hamper_count: String(d.hamperCount),
+            receiver_otp: d.receiverOtp,
+          },
+        },
+        buttons: d.manifestUrl
+          ? [{ type: "url", title: "View Manifest", value: d.manifestUrl }]
+          : undefined,
+      };
+    }
+
+    case "drawer.closed": {
+      const d = event.data;
+      return {
+        to: phone,
+        type: "template",
+        senderId,
+        template: {
+          name: "fabricare_drawer_closed_v1",
+          language: "en",
+          parameters: {
+            store_name: d.locationName,
+            cashier_name: d.cashierName,
+            audit_date: d.auditDate,
+            opening_float: formatRupees(d.openingFloatPaise),
+            expected_cash: formatRupees(d.expectedCashPaise),
+            actual_cash: formatRupees(d.actualCashPaise),
+            variance_amount: formatRupees(Math.abs(d.variancePaise)),
+            variance_type: d.varianceType,
+          },
+        },
+      };
+    }
   }
 }
 

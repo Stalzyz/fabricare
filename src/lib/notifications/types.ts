@@ -2,7 +2,10 @@ export type NotificationEventName =
   | "order.booked"
   | "payment.received"
   | "order.ready"
-  | "order.handed_over";
+  | "order.handed_over"
+  | "qc.defect_flagged"
+  | "manifest.dispatched"
+  | "drawer.closed";
 
 export interface OrderBookedEvent {
   orderId: string;
@@ -51,6 +54,8 @@ export interface OrderReadyEvent {
   itemCount: number;
   duePaise: number;
   collectionUrl: string;
+  pickupOtp?: string | null;
+  upiIntentUrl?: string | null;
 }
 
 export interface OrderHandedOverEvent {
@@ -64,11 +69,64 @@ export interface OrderHandedOverEvent {
   feedbackUrl?: string;
 }
 
+export interface QcDefectFlaggedEvent {
+  garmentId: string;
+  tagCode: string;
+  orderId: string;
+  orderNumber: string;
+  organizationId: string;
+  customerName: string;
+  customerMobile: string;
+  customerEmail?: string | null;
+  garmentType: string;
+  defectDescription: string;
+  photoUrl?: string | null;
+  extraPaise?: number;
+  decisionUrl: string;
+  inspectorName?: string;
+}
+
+export interface ManifestDispatchedEvent {
+  manifestId: string;
+  manifestNumber: string;
+  organizationId: string;
+  sourceLocationName: string;
+  destinationLocationName: string;
+  driverName: string;
+  driverMobile: string;
+  vehicleNumber?: string | null;
+  receiverOtp: string;
+  hamperCount: number;
+  garmentCount: number;
+  dispatchTime: string;
+  factoryEmail?: string | null;
+  manifestUrl?: string;
+}
+
+export interface DrawerClosedEvent {
+  sessionId: string;
+  organizationId: string;
+  locationId: string;
+  locationName: string;
+  cashierName: string;
+  managerMobile?: string | null;
+  financeEmail?: string | null;
+  openingFloatPaise: number;
+  expectedCashPaise: number;
+  actualCashPaise: number;
+  variancePaise: number;
+  varianceType: "SHORTAGE" | "BALANCED" | "EXCESS";
+  auditDate: string;
+}
+
 export type NotificationEvent =
   | { name: "order.booked"; data: OrderBookedEvent }
   | { name: "payment.received"; data: PaymentReceivedEvent }
   | { name: "order.ready"; data: OrderReadyEvent }
-  | { name: "order.handed_over"; data: OrderHandedOverEvent };
+  | { name: "order.handed_over"; data: OrderHandedOverEvent }
+  | { name: "qc.defect_flagged"; data: QcDefectFlaggedEvent }
+  | { name: "manifest.dispatched"; data: ManifestDispatchedEvent }
+  | { name: "drawer.closed"; data: DrawerClosedEvent };
 
 export interface DispatchResult {
   success: boolean;

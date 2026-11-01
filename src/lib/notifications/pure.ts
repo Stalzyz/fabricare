@@ -37,9 +37,11 @@ export function compileWhatsAppText(event: NotificationEvent): string {
       return [
         `Great news ${d.customerName}! ✨`,
         `Your garments for Order #${d.orderNumber} (${d.itemCount} pcs) are quality-checked and READY for collection at ${d.locationName}.`,
+        d.pickupOtp ? `🔐 Pickup Handover OTP: *${d.pickupOtp}*` : "",
         d.locationAddress ? `📍 Address: ${d.locationAddress}` : "",
         d.locationPhone ? `📞 Store Tel: ${d.locationPhone}` : "",
         d.duePaise > 0 ? `💵 Balance Due: ${formatRupees(d.duePaise)}` : `✓ Fully Paid`,
+        d.upiIntentUrl ? `⚡ Instant UPI Payment: ${d.upiIntentUrl}` : "",
         ``,
         `Show your pickup barcode for fast collection:`,
         d.collectionUrl,
@@ -54,6 +56,46 @@ export function compileWhatsAppText(event: NotificationEvent): string {
         `Thank you for trusting us with your fabric care!`,
         d.feedbackUrl ? `How was your experience? ${d.feedbackUrl}` : "",
       ].filter(Boolean).join("\n");
+    }
+
+    case "qc.defect_flagged": {
+      const d = event.data;
+      return [
+        `Quality Inspection Notice: Order #${d.orderNumber} 🔍`,
+        `Hello ${d.customerName}, during factory inspection of your ${d.garmentType} (Tag #${d.tagCode}), our technician noted:`,
+        `"${d.defectDescription}"`,
+        d.extraPaise && d.extraPaise > 0 ? `Specialized treatment fee: ${formatRupees(d.extraPaise)}` : "",
+        d.photoUrl ? `Inspection Photo: ${d.photoUrl}` : "",
+        ``,
+        `To approve specialty treatment or request return without cleaning, tap below:`,
+        d.decisionUrl,
+      ].filter(Boolean).join("\n");
+    }
+
+    case "manifest.dispatched": {
+      const d = event.data;
+      return [
+        `[FLEET DISPATCH ALERT] 🚚`,
+        `Transit Manifest #${d.manifestNumber} has departed ${d.sourceLocationName} towards ${d.destinationLocationName}.`,
+        `• Driver: ${d.driverName} (${d.driverMobile})`,
+        d.vehicleNumber ? `• Vehicle: ${d.vehicleNumber}` : "",
+        `• Cargo: ${d.hamperCount} sealed hampers (${d.garmentCount} garments)`,
+        `• Receiver Gate Handover OTP: *${d.receiverOtp}*`,
+        `• Dispatched: ${d.dispatchTime}`,
+      ].filter(Boolean).join("\n");
+    }
+
+    case "drawer.closed": {
+      const d = event.data;
+      const isShortage = d.varianceType === "SHORTAGE";
+      return [
+        `[EOD TILL ALERT] 📊 ${d.locationName}`,
+        `Shift register closed by ${d.cashierName} on ${d.auditDate}.`,
+        `• Opening Float: ${formatRupees(d.openingFloatPaise)}`,
+        `• System Cash Expected: ${formatRupees(d.expectedCashPaise)}`,
+        `• Physical Counted: ${formatRupees(d.actualCashPaise)}`,
+        `• Till Discrepancy: ${isShortage ? "-" : "+"}${formatRupees(Math.abs(d.variancePaise))} (${d.varianceType})`,
+      ].join("\n");
     }
   }
 }
@@ -107,6 +149,44 @@ export function compileWhatsAppTemplatePayload(event: NotificationEvent) {
           { type: "text", text: d.customerName },
           { type: "text", text: d.orderNumber },
           { type: "text", text: String(d.itemCount) },
+        ],
+      };
+    }
+    case "qc.defect_flagged": {
+      const d = event.data;
+      return {
+        templateName: "qc_defect_flagged_v1",
+        parameters: [
+          { type: "text", text: d.customerName },
+          { type: "text", text: d.orderNumber },
+          { type: "text", text: d.garmentType },
+          { type: "text", text: d.tagCode },
+          { type: "text", text: d.defectDescription },
+        ],
+      };
+    }
+    case "manifest.dispatched": {
+      const d = event.data;
+      return {
+        templateName: "manifest_dispatched_v1",
+        parameters: [
+          { type: "text", text: d.manifestNumber },
+          { type: "text", text: d.sourceLocationName },
+          { type: "text", text: d.destinationLocationName },
+          { type: "text", text: String(d.garmentCount) },
+          { type: "text", text: d.receiverOtp },
+        ],
+      };
+    }
+    case "drawer.closed": {
+      const d = event.data;
+      return {
+        templateName: "drawer_closed_v1",
+        parameters: [
+          { type: "text", text: d.locationName },
+          { type: "text", text: d.cashierName },
+          { type: "text", text: formatRupees(d.variancePaise) },
+          { type: "text", text: d.varianceType },
         ],
       };
     }
@@ -211,6 +291,88 @@ export function compileEmailHtml(event: NotificationEvent): { subject: string; h
             <p>Dear ${d.customerName},</p>
             <p>All ${d.itemCount} garments for Order #${d.orderNumber} have been successfully handed over to you.</p>
             <p>Thank you for choosing Fabricare. We look forward to serving you again!</p>
+          </div>
+        `,
+      };
+    }
+
+    case "qc.defect_flagged": {
+      const d = event.data;
+      return {
+        subject: `Inspection Notice: Defect Flagged on Order #${d.orderNumber} (${d.garmentType})`,
+        html: `
+          <div style="${containerStyle}">
+            <div style="background-color: #dc2626; color: #ffffff; padding: 18px 24px; border-radius: 6px; text-align: center;">
+              <h1 style="margin: 0; font-size: 20px;">GARMENT INSPECTION NOTICE</h1>
+            </div>
+            <h2 style="color: #0f172a; margin-top: 24px;">Special Attention Required</h2>
+            <p>Dear ${d.customerName},</p>
+            <p>During 6-point intake inspection at our central cleaning facility, our technician flagged an issue with your <strong>${d.garmentType} (Tag #${d.tagCode})</strong>.</p>
+            <div style="background-color: #fef2f2; border: 1px solid #fecaca; padding: 16px; border-radius: 6px; margin: 16px 0;">
+              <p style="margin: 4px 0;"><strong>Order:</strong> #${d.orderNumber}</p>
+              <p style="margin: 4px 0;"><strong>Item:</strong> ${d.garmentType} (#${d.tagCode})</p>
+              <p style="margin: 4px 0; color: #dc2626;"><strong>Observation:</strong> ${d.defectDescription}</p>
+              ${d.extraPaise && d.extraPaise > 0 ? `<p style="margin: 4px 0;"><strong>Specialized Treatment Fee:</strong> ${formatRupees(d.extraPaise)}</p>` : ""}
+            </div>
+            ${d.photoUrl ? `<div style="text-align: center; margin: 16px 0;"><img src="${d.photoUrl}" alt="Defect Photo" style="max-width: 100%; border-radius: 8px; border: 1px solid #e2e8f0;" /></div>` : ""}
+            <div style="text-align: center;">
+              <a href="${d.decisionUrl}" style="${btnStyle}">Review & Confirm Treatment</a>
+            </div>
+            <p style="font-size: 12px; color: #64748b; margin-top: 24px;">
+              Cleaning on this garment has been temporarily paused to protect your fabric. Please respond at your earliest convenience.
+            </p>
+          </div>
+        `,
+      };
+    }
+
+    case "manifest.dispatched": {
+      const d = event.data;
+      return {
+        subject: `[FLEET MANIFEST] Dispatched #${d.manifestNumber} (${d.sourceLocationName} -> ${d.destinationLocationName})`,
+        html: `
+          <div style="${containerStyle}">
+            <div style="${headerStyle}">
+              <h1 style="margin: 0; font-size: 20px;">INTER-BRANCH LOGISTICS MANIFEST</h1>
+            </div>
+            <h2 style="color: #0f172a; margin-top: 24px;">Manifest Dispatched: #${d.manifestNumber}</h2>
+            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 6px; margin: 16px 0;">
+              <p style="margin: 4px 0;"><strong>Origin Branch:</strong> ${d.sourceLocationName}</p>
+              <p style="margin: 4px 0;"><strong>Destination:</strong> ${d.destinationLocationName}</p>
+              <p style="margin: 4px 0;"><strong>Driver:</strong> ${d.driverName} (${d.driverMobile})</p>
+              ${d.vehicleNumber ? `<p style="margin: 4px 0;"><strong>Vehicle:</strong> ${d.vehicleNumber}</p>` : ""}
+              <p style="margin: 4px 0;"><strong>Sealed Hampers:</strong> ${d.hamperCount}</p>
+              <p style="margin: 4px 0;"><strong>Garments Count:</strong> ${d.garmentCount} items</p>
+              <p style="margin: 4px 0; color: #16a34a; font-size: 16px;"><strong>Gate Handover OTP:</strong> <code>${d.receiverOtp}</code></p>
+              <p style="margin: 4px 0;"><strong>Timestamp:</strong> ${d.dispatchTime}</p>
+            </div>
+          </div>
+        `,
+      };
+    }
+
+    case "drawer.closed": {
+      const d = event.data;
+      const isShortage = d.varianceType === "SHORTAGE";
+      return {
+        subject: `[EOD AUDIT] Cash Drawer Reconciled: ${d.locationName} (${d.varianceType})`,
+        html: `
+          <div style="${containerStyle}">
+            <div style="background-color: ${isShortage ? "#dc2626" : "#0f172a"}; color: #ffffff; padding: 18px 24px; border-radius: 6px; text-align: center;">
+              <h1 style="margin: 0; font-size: 20px;">DAILY REGISTER RECONCILIATION</h1>
+            </div>
+            <h2 style="color: #0f172a; margin-top: 24px;">Shift Close Report - ${d.locationName}</h2>
+            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 6px; margin: 16px 0;">
+              <p style="margin: 4px 0;"><strong>Location:</strong> ${d.locationName}</p>
+              <p style="margin: 4px 0;"><strong>Cashier:</strong> ${d.cashierName}</p>
+              <p style="margin: 4px 0;"><strong>Date:</strong> ${d.auditDate}</p>
+              <p style="margin: 4px 0;"><strong>Opening Float:</strong> ${formatRupees(d.openingFloatPaise)}</p>
+              <p style="margin: 4px 0;"><strong>Expected Collections:</strong> ${formatRupees(d.expectedCashPaise)}</p>
+              <p style="margin: 4px 0;"><strong>Actual Cash Counted:</strong> ${formatRupees(d.actualCashPaise)}</p>
+              <p style="margin: 4px 0; font-size: 16px; color: ${isShortage ? "#dc2626" : d.varianceType === "EXCESS" ? "#2563eb" : "#16a34a"};">
+                <strong>Discrepancy / Variance:</strong> ${isShortage ? "-" : "+"}${formatRupees(Math.abs(d.variancePaise))} (${d.varianceType})
+              </p>
+            </div>
           </div>
         `,
       };

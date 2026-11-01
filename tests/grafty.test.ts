@@ -117,6 +117,79 @@ describe("Grafty Payload Compilers", () => {
     expect(payload.template.parameters.garments_count).toBe("4");
     expect(payload.buttons?.[0].value).toBe("https://fabricare.grekam.in/feedback/ord_101");
   });
+
+  it("compiles Grafty template payload for qc.defect_flagged with sign-off button", () => {
+    const mockQcEvent: NotificationEvent = {
+      name: "qc.defect_flagged",
+      data: {
+        garmentId: "garm_111",
+        tagCode: "CB-0482",
+        orderId: "ord_101",
+        orderNumber: "PP-CBE-01-2610-0010",
+        organizationId: "org_grekam",
+        customerName: "Karthik Raja",
+        customerMobile: "+919876500001",
+        customerEmail: "karthik@example.com",
+        garmentType: "Silk Shirt",
+        defectDescription: "Collar wear and color bleed risk",
+        decisionUrl: "https://fabricare.grekam.in/track/PP-CBE-01-2610-0010",
+      },
+    };
+    const payload = compileGraftyPayload("+919876500001", mockQcEvent);
+    expect(payload.template.name).toBe("fabricare_qc_defect_v1");
+    expect(payload.template.parameters.tag_code).toBe("CB-0482");
+    expect(payload.template.parameters.defect_description).toBe("Collar wear and color bleed risk");
+    expect(payload.buttons?.[0].value).toBe("https://fabricare.grekam.in/track/PP-CBE-01-2610-0010");
+  });
+
+  it("compiles Grafty template payload for manifest.dispatched with OTP", () => {
+    const mockManifestEvent: NotificationEvent = {
+      name: "manifest.dispatched",
+      data: {
+        manifestId: "mnf_202",
+        manifestNumber: "MF-CBE-01-2610-0022",
+        organizationId: "org_grekam",
+        sourceLocationName: "Grekam RS Puram",
+        destinationLocationName: "Central Factory",
+        driverName: "Suresh P",
+        driverMobile: "+919876500002",
+        receiverOtp: "9412",
+        hamperCount: 4,
+        garmentCount: 92,
+        dispatchTime: "11:15 AM",
+      },
+    };
+    const payload = compileGraftyPayload("+919876500002", mockManifestEvent);
+    expect(payload.template.name).toBe("fabricare_manifest_dispatched_v1");
+    expect(payload.template.parameters.manifest_number).toBe("MF-CBE-01-2610-0022");
+    expect(payload.template.parameters.receiver_otp).toBe("9412");
+    expect(payload.template.parameters.garments_count).toBe("92");
+  });
+
+  it("compiles Grafty template payload for drawer.closed with discrepancy", () => {
+    const mockDrawerEvent: NotificationEvent = {
+      name: "drawer.closed",
+      data: {
+        sessionId: "sess_303",
+        organizationId: "org_grekam",
+        locationId: "loc_1",
+        locationName: "Grekam RS Puram",
+        cashierName: "Priya S",
+        managerMobile: "+919876500003",
+        openingFloatPaise: 200000,
+        expectedCashPaise: 1420000,
+        actualCashPaise: 1350000,
+        variancePaise: -70000,
+        varianceType: "SHORTAGE",
+        auditDate: "Nov 1, 2026",
+      },
+    };
+    const payload = compileGraftyPayload("+919876500003", mockDrawerEvent);
+    expect(payload.template.name).toBe("fabricare_drawer_closed_v1");
+    expect(payload.template.parameters.cashier_name).toBe("Priya S");
+    expect(payload.template.parameters.variance_amount).toBe("₹700.00");
+    expect(payload.template.parameters.variance_type).toBe("SHORTAGE");
+  });
 });
 
 describe("Grafty Dispatch Simulation", () => {

@@ -44,6 +44,65 @@ const mockReadyEvent: NotificationEvent = {
   },
 };
 
+const mockQcEvent: NotificationEvent = {
+  name: "qc.defect_flagged",
+  data: {
+    garmentId: "garm_456",
+    tagCode: "CB-0482",
+    orderId: "ord_123",
+    orderNumber: "PP-CBE-01-2610-0007",
+    organizationId: "org_1",
+    customerName: "Ramesh Kumar",
+    customerMobile: "+919876543210",
+    customerEmail: "ramesh@example.com",
+    garmentType: "Silk Saree",
+    defectDescription: "Color run risk on border embroidery",
+    photoUrl: "https://fabricare.app/photos/garm_456.jpg",
+    extraPaise: 15000,
+    decisionUrl: "https://fabricare.app/track/PP-CBE-01-2610-0007",
+    inspectorName: "Karthik QC",
+  },
+};
+
+const mockManifestEvent: NotificationEvent = {
+  name: "manifest.dispatched",
+  data: {
+    manifestId: "mnf_789",
+    manifestNumber: "MF-CBE-01-2610-0012",
+    organizationId: "org_1",
+    sourceLocationName: "RS Puram Branch",
+    destinationLocationName: "Central Plant",
+    driverName: "Murugan S",
+    driverMobile: "+919876543211",
+    vehicleNumber: "TN-38-BZ-4412",
+    receiverOtp: "8294",
+    hamperCount: 3,
+    garmentCount: 68,
+    dispatchTime: "10:30 AM",
+    factoryEmail: "factory@fabricare.app",
+    manifestUrl: "https://fabricare.app/manifests/mnf_789",
+  },
+};
+
+const mockDrawerEvent: NotificationEvent = {
+  name: "drawer.closed",
+  data: {
+    sessionId: "sess_999",
+    organizationId: "org_1",
+    locationId: "loc_1",
+    locationName: "RS Puram Branch",
+    cashierName: "Priya S",
+    managerMobile: "+919876543212",
+    financeEmail: "finance@fabricare.app",
+    openingFloatPaise: 200000,
+    expectedCashPaise: 1420000,
+    actualCashPaise: 1350000,
+    variancePaise: -70000,
+    varianceType: "SHORTAGE",
+    auditDate: "Nov 1, 2026",
+  },
+};
+
 describe("currency formatting", () => {
   it("formats integer paise to rupee string", () => {
     expect(formatRupees(15000)).toBe("₹150.00");
@@ -77,6 +136,29 @@ describe("whatsapp message compilers", () => {
     expect(meta.parameters.map((p) => p.text)).toContain("Ramesh Kumar");
     expect(meta.parameters.map((p) => p.text)).toContain("PP-CBE-01-2610-0007");
   });
+
+  it("compiles QC defect flagged whatsapp message with decision URL", () => {
+    const text = compileWhatsAppText(mockQcEvent);
+    expect(text).toContain("Color run risk");
+    expect(text).toContain("Silk Saree");
+    expect(text).toContain("CB-0482");
+    expect(text).toContain("https://fabricare.app/track/PP-CBE-01-2610-0007");
+  });
+
+  it("compiles transit manifest whatsapp alert with OTP for driver", () => {
+    const text = compileWhatsAppText(mockManifestEvent);
+    expect(text).toContain("MF-CBE-01-2610-0012");
+    expect(text).toContain("68 garments");
+    expect(text).toContain("8294");
+    expect(text).toContain("Murugan S");
+  });
+
+  it("compiles EOD cash drawer discrepancy alert for store manager", () => {
+    const text = compileWhatsAppText(mockDrawerEvent);
+    expect(text).toContain("RS Puram Branch");
+    expect(text).toContain("SHORTAGE");
+    expect(text).toContain("₹700.00");
+  });
 });
 
 describe("email html compilers", () => {
@@ -93,5 +175,27 @@ describe("email html compilers", () => {
     expect(email.subject).toContain("Ready!");
     expect(email.html).toContain("Pickup Store");
     expect(email.html).toContain("123 DB Road");
+  });
+
+  it("compiles QC defect inspection email with warning headers", () => {
+    const email = compileEmailHtml(mockQcEvent);
+    expect(email.subject).toContain("Silk Saree");
+    expect(email.html).toContain("GARMENT INSPECTION NOTICE");
+    expect(email.html).toContain("Color run risk");
+    expect(email.html).toContain("https://fabricare.app/photos/garm_456.jpg");
+  });
+
+  it("compiles logistics manifest dispatch email for factory receiving desk", () => {
+    const email = compileEmailHtml(mockManifestEvent);
+    expect(email.subject).toContain("MF-CBE-01-2610-0012");
+    expect(email.html).toContain("8294");
+    expect(email.html).toContain("68 items");
+  });
+
+  it("compiles cash drawer discrepancy email for finance team", () => {
+    const email = compileEmailHtml(mockDrawerEvent);
+    expect(email.subject).toContain("SHORTAGE");
+    expect(email.html).toContain("DAILY REGISTER RECONCILIATION");
+    expect(email.html).toContain("₹700.00");
   });
 });

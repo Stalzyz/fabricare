@@ -9,6 +9,7 @@ import {
   computeCashVariance,
   type DenominationsInput,
 } from "@/lib/finance/cash-drawer";
+import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 const closeSessionSchema = z.object({
   locationId: z.string().min(1),
@@ -89,6 +90,29 @@ export const POST = route(async (req, actor) => {
     },
     ip: req.headers.get("x-forwarded-for"),
   });
+
+  // Asynchronously dispatch M5: End-of-Day Cash Drawer Reconciliation / Discrepancy
+  const location = await db.location.findUnique({ where: { id: input.locationId } });
+  const cashier = await db.user.findUnique({ where: { id: actor.userId }, select: { name: true } });
+
+  dispatchNotification({
+    name: "drawer.closed",
+    data: {
+      sessionId: closedSession.id,
+      organizationId: actor.organizationId,
+      locationId: input.locationId,
+      locationName: location?.name || "Pickup Point",
+      cashierName: cashier?.name || "Cashier",
+      managerMobile: location?.phones?.[0] || null,
+      financeEmail: "finance@fabricare.app",
+      openingFloatPaise: activeSession.openingFloatPaise,
+      expectedCashPaise: collectedCashPaise,
+      actualCashPaise,
+      variancePaise: varianceResult.variancePaise,
+      varianceType: varianceResult.type,
+      auditDate: new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" }),
+    },
+  }).catch((err) => console.error("[Cash Drawer Notification Error]", err));
 
   return NextResponse.json({
     success: true,

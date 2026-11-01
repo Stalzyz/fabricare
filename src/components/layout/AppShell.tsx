@@ -223,7 +223,6 @@ export function AppShell({
                               ? colors.accentBg
                               : colors.cardSubtle,
                             color: isSelected ? colors.accent : colors.textMuted,
-                            border: `1px solid ${isSelected ? colors.accent : colors.border}`,
                           }}
                         >
                           {item.badge}
@@ -247,7 +246,7 @@ export function AppShell({
         minHeight: "100vh",
         backgroundColor: colors.bg,
         color: colors.textPrimary,
-        fontFamily: "'Inter', 'Poppins', -apple-system, sans-serif",
+        fontFamily: "'Poppins', -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
       {/* ─── DESKTOP & TABLET SIDEBAR ─── */}
@@ -895,7 +894,7 @@ export function AppShell({
           bottom: 0,
           left: 0,
           right: 0,
-          height: "calc(58px + env(safe-area-inset-bottom, 0px))",
+          height: "calc(56px + env(safe-area-inset-bottom, 0px))",
           paddingBottom: "env(safe-area-inset-bottom, 0px)",
           backgroundColor: colors.card,
           borderTop: `1px solid ${colors.border}`,
@@ -903,7 +902,6 @@ export function AppShell({
           alignItems: "center",
           justifyContent: "space-around",
           zIndex: 50,
-          boxShadow: "0 -2px 12px rgba(0, 0, 0, 0.08)",
         }}
       >
         {/* Tab 1: Dashboard */}
@@ -914,16 +912,17 @@ export function AppShell({
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: "3px",
+            gap: "2px",
             textDecoration: "none",
             color: pathname === "/admin" ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: pathname === "/admin" ? 600 : 500,
-            padding: "6px 12px",
-            minWidth: "54px",
+            padding: "4px 8px",
+            minWidth: "48px",
+            minHeight: "44px",
           }}
         >
-          <Icons.Dashboard size={19} />
+          <Icons.Dashboard size={18} />
           <span>HQ</span>
         </Link>
 
@@ -935,43 +934,47 @@ export function AppShell({
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: "3px",
+            gap: "2px",
             textDecoration: "none",
             color: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? 600 : 500,
-            padding: "6px 12px",
-            minWidth: "54px",
+            padding: "4px 8px",
+            minWidth: "48px",
+            minHeight: "44px",
           }}
         >
-          <Icons.POS size={19} />
+          <Icons.POS size={18} />
           <span>POS</span>
         </Link>
 
-        {/* Tab 3: Center Elevated Action (+ Intake) */}
+        {/* Tab 3: Center Direct Intake Action */}
         <button
           onClick={() => {
             if (onNewOrderClick) onNewOrderClick();
             else window.location.href = "/pos";
           }}
           style={{
-            width: "44px",
-            height: "44px",
-            borderRadius: "50%",
+            height: "36px",
+            padding: "0 12px",
+            borderRadius: "6px",
             backgroundColor: colors.accent,
             color: "#FFFFFF",
             border: "none",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
+            gap: "4px",
+            fontSize: "11px",
+            fontWeight: 600,
             cursor: "pointer",
-            marginTop: "-16px",
             flexShrink: 0,
+            minHeight: "44px",
           }}
           title="New Order"
         >
-          <Icons.Plus size={22} />
+          <Icons.Plus size={16} />
+          <span>Intake</span>
         </button>
 
         {/* Tab 4: Orders */}
@@ -982,16 +985,17 @@ export function AppShell({
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: "3px",
+            gap: "2px",
             textDecoration: "none",
             color: (pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: (pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? 600 : 500,
-            padding: "6px 12px",
-            minWidth: "54px",
+            padding: "4px 8px",
+            minWidth: "48px",
+            minHeight: "44px",
           }}
         >
-          <Icons.Orders size={19} />
+          <Icons.Orders size={18} />
           <span>Orders</span>
         </Link>
 
@@ -1003,18 +1007,19 @@ export function AppShell({
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: "3px",
+            gap: "2px",
             background: "transparent",
             border: "none",
             color: colors.textMuted,
             fontSize: "10px",
             fontWeight: 500,
-            padding: "6px 12px",
-            minWidth: "54px",
+            padding: "4px 8px",
+            minWidth: "48px",
+            minHeight: "44px",
             cursor: "pointer",
           }}
         >
-          <Icons.Menu size={19} />
+          <Icons.Menu size={18} />
           <span>Hubs</span>
         </button>
       </nav>

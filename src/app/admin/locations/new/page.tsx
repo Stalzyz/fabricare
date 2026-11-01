@@ -87,13 +87,14 @@ function NewLocationWizardContent() {
   const inputStyle = {
     width: "100%",
     padding: "10px 14px",
-    borderRadius: "8px",
+    borderRadius: "6px",
     border: `1px solid ${colors.border}`,
     backgroundColor: colors.cardSubtle,
     color: colors.textPrimary,
-    fontSize: "13px",
+    fontSize: "14px",
     boxSizing: "border-box" as const,
     outline: "none",
+    minHeight: "44px",
   };
 
   if (created) {
@@ -167,18 +168,18 @@ function NewLocationWizardContent() {
             style={{
               flex: 1,
               padding: "10px",
-              borderRadius: "8px",
+              borderRadius: "6px",
               border: "none",
               backgroundColor: !isFactory ? colors.card : "transparent",
               color: !isFactory ? colors.accent : colors.textSecondary,
               fontWeight: !isFactory ? 600 : 500,
               fontSize: "13px",
               cursor: "pointer",
-              boxShadow: !isFactory ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               gap: "6px",
+              minHeight: "40px",
             }}
           >
             <Icons.Store size={15} />
@@ -190,18 +191,18 @@ function NewLocationWizardContent() {
             style={{
               flex: 1,
               padding: "10px",
-              borderRadius: "8px",
+              borderRadius: "6px",
               border: "none",
               backgroundColor: isFactory ? colors.card : "transparent",
               color: isFactory ? colors.accent : colors.textSecondary,
               fontWeight: isFactory ? 600 : 500,
               fontSize: "13px",
               cursor: "pointer",
-              boxShadow: isFactory ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               gap: "6px",
+              minHeight: "40px",
             }}
           >
             <Icons.Factory size={15} />
@@ -210,9 +211,9 @@ function NewLocationWizardContent() {
         </div>
 
         {/* Wizard Card */}
-        <div style={{ backgroundColor: colors.card, border: `1px solid ${colors.border}`, borderRadius: "12px", padding: "28px" }}>
+        <div style={{ backgroundColor: colors.card, border: `1px solid ${colors.border}`, borderRadius: "8px", padding: "clamp(16px, 3vw, 28px)" }}>
           {/* Progress Steps */}
-          <div style={{ display: "flex", justifyContent: "space-between", borderBottom: `1px solid ${colors.border}`, paddingBottom: "16px", marginBottom: "24px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", borderBottom: `1px solid ${colors.border}`, paddingBottom: "16px", marginBottom: "24px", overflowX: "auto", gap: "12px" }}>
             {STEPS.map((s, idx) => (
               <div key={s} style={{ display: "flex", alignItems: "center", gap: "6px", color: idx === step ? colors.accent : idx < step ? colors.textPrimary : colors.textMuted, fontSize: "12px", fontWeight: idx === step ? 700 : 500 }}>
                 <span style={{ width: "22px", height: "22px", borderRadius: "11px", backgroundColor: idx === step ? colors.accent : idx < step ? colors.accentBg : colors.cardSubtle, color: idx === step ? "#FFFFFF" : idx < step ? colors.accent : colors.textMuted, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "11px", fontWeight: 700 }}>

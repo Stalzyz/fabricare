@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import { assertLocationAccess } from "@/lib/scope";
 import { HttpError } from "@/lib/http-error";
 import { evaluateQc, orderStatusFromStages, type ProductionStage } from "@/lib/factory/pure";
+import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 const qcSchema = z.object({
   locationId: z.string(),
@@ -33,7 +34,14 @@ export const POST = route(async (req, actor) => {
         order: { organizationId: actor.organizationId, deletedAt: null },
       },
       include: {
-        order: { select: { id: true, status: true } },
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            customer: { select: { id: true, name: true, mobile: true, email: true } },
+          },
+        },
       },
     });
 
@@ -131,11 +139,48 @@ export const POST = route(async (req, actor) => {
       success: true,
       garmentId: garment.id,
       tagCode: garment.tagCode,
+      garmentType: garment.garmentType,
+      stainPhotoUrl: garment.stainPhotoUrl,
       decision: input.decision,
       stage: nextStage,
       reworkCount: updated.reworkCount,
+      qcNote,
+      order: garment.order,
     };
   });
 
-  return NextResponse.json(result);
+  // Asynchronously dispatch M2: Garment QC Defect / Stain Sign-Off Notice
+  if (input.decision === "REWORK" && result.order?.customer?.mobile) {
+    const host = req.headers.get("host") || "localhost:3000";
+    const proto = req.headers.get("x-forwarded-proto") || "http";
+    const appUrl = `${proto}://${host}`;
+
+    dispatchNotification({
+      name: "qc.defect_flagged",
+      data: {
+        garmentId: result.garmentId,
+        tagCode: result.tagCode,
+        orderId: result.order.id,
+        orderNumber: result.order.orderNumber,
+        organizationId: actor.organizationId,
+        customerName: result.order.customer.name,
+        customerMobile: result.order.customer.mobile,
+        customerEmail: result.order.customer.email,
+        garmentType: result.garmentType,
+        defectDescription: result.qcNote || "Defect observed during quality check",
+        photoUrl: result.stainPhotoUrl || null,
+        decisionUrl: `${appUrl}/track/${result.order.orderNumber}`,
+        inspectorName: actor.name || "Factory QC Inspector",
+      },
+    }).catch((err) => console.error("[QC Notification Error]", err));
+  }
+
+  return NextResponse.json({
+    success: result.success,
+    garmentId: result.garmentId,
+    tagCode: result.tagCode,
+    decision: result.decision,
+    stage: result.stage,
+    reworkCount: result.reworkCount,
+  });
 });

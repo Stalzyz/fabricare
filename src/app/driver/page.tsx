@@ -226,11 +226,13 @@ export default function DriverPage() {
       {/* Tabs */}
       <div
         style={{
-          padding: "0 32px",
+          padding: "0 clamp(14px, 3vw, 24px)",
           backgroundColor: colors.card,
           borderBottom: `1px solid ${colors.border}`,
           display: "flex",
           gap: "8px",
+          overflowX: "auto",
+          whiteSpace: "nowrap",
         }}
       >
         {[
@@ -242,7 +244,7 @@ export default function DriverPage() {
             key={t.key}
             onClick={() => setFilter(t.key as any)}
             style={{
-              padding: "12px 16px",
+              padding: "12px 14px",
               background: "none",
               border: "none",
               borderBottom: filter === t.key ? `2px solid ${colors.accent}` : "2px solid transparent",
@@ -254,6 +256,7 @@ export default function DriverPage() {
               display: "inline-flex",
               alignItems: "center",
               gap: 6,
+              minHeight: "44px",
             }}
           >
             {t.icon}
@@ -266,9 +269,9 @@ export default function DriverPage() {
       {msg && (
         <div
           style={{
-            margin: "16px 32px 0",
-            padding: "10px 16px",
-            borderRadius: 8,
+            margin: "12px clamp(14px, 3vw, 24px) 0",
+            padding: "10px 14px",
+            borderRadius: 6,
             background: msg.error ? colors.dangerLight : colors.successLight,
             color: msg.error ? colors.danger : colors.success,
             border: `1px solid ${msg.error ? colors.danger : colors.success}`,
@@ -286,7 +289,7 @@ export default function DriverPage() {
       )}
 
       {/* Main Container */}
-      <main style={{ padding: "24px 32px", maxWidth: "840px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
+      <main style={{ padding: "16px clamp(14px, 3vw, 24px)", maxWidth: "840px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
         {filteredManifests.length === 0 ? (
           <div style={{ textAlign: "center", color: colors.textMuted, padding: "60px 20px" }}>
             <div style={{ marginBottom: 12, color: colors.textMuted }}>

@@ -40,7 +40,7 @@ function hexToRgba(hex: string, alpha: number): string {
 }
 
 const lightColors: ThemeColors = {
-  bg: "#F8FAFC",
+  bg: "#F7F8F7",
   card: "#FFFFFF",
   cardSubtle: "#F1F5F9",
   cardHover: "#E2E8F0",
@@ -49,9 +49,9 @@ const lightColors: ThemeColors = {
   textPrimary: "#0F172A",
   textSecondary: "#475569",
   textMuted: "#94A3B8",
-  accent: "#D97706",
-  accentBg: "rgba(217, 119, 6, 0.12)",
-  accentHover: "#B45309",
+  accent: "#173D32",
+  accentBg: "rgba(23, 61, 50, 0.12)",
+  accentHover: "#0E2820",
   tagBg: "#F1F5F9",
   danger: "#DC2626",
   dangerLight: "#FEF2F2",

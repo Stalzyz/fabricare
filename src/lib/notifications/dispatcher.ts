@@ -18,10 +18,25 @@ export async function dispatchNotification(event: NotificationEvent): Promise<{
     email?: { success: boolean; msgId?: string };
   } = {};
 
-  const orderId = event.data.orderId;
+  const orderId = "orderId" in event.data ? (event.data as any).orderId : null;
   const organizationId = event.data.organizationId;
-  const mobile = event.data.customerMobile;
-  const email = event.data.customerEmail;
+  const mobile =
+    "customerMobile" in event.data
+      ? event.data.customerMobile
+      : "driverMobile" in event.data
+      ? event.data.driverMobile
+      : "managerMobile" in event.data
+      ? event.data.managerMobile
+      : null;
+
+  const email =
+    "customerEmail" in event.data
+      ? event.data.customerEmail
+      : "factoryEmail" in event.data
+      ? event.data.factoryEmail
+      : "financeEmail" in event.data
+      ? event.data.financeEmail
+      : null;
 
   // 1. Dispatch WhatsApp (Defaults to Grafty for Grekam/Fabricare automation)
   if (mobile) {
