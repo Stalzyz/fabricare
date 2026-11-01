@@ -65,9 +65,10 @@ export function AppShell({
   }, [mobileDrawerOpen]);
 
   // Consolidated 6 Enterprise Operational Hubs + Master Configuration
+  // Consolidated Enterprise Hubs
   const navSections = [
     {
-      title: "OPERATIONAL HUBS",
+      title: "OPERATIONS",
       items: [
         {
           label: "Dashboard",
@@ -77,14 +78,14 @@ export function AppShell({
           isActive: (p: string) => p === "/admin",
         },
         {
-          label: "Counter POS",
+          label: "POS",
           href: "/pos",
           icon: <Icons.POS size={18} />,
           badge: "Desk",
           isActive: (p: string) => p.startsWith("/pos") || p.startsWith("/pickup-point"),
         },
         {
-          label: "Orders & CRM",
+          label: "Orders",
           href: "/admin/orders",
           icon: <Icons.Orders size={18} />,
           isActive: (p: string) =>
@@ -93,7 +94,7 @@ export function AppShell({
             p.startsWith("/admin/invoices"),
         },
         {
-          label: "Factory & Logistics",
+          label: "Factory",
           href: "/factory",
           icon: <Icons.Factory size={18} />,
           badge: "Floor",
@@ -103,7 +104,7 @@ export function AppShell({
             p.startsWith("/admin/inventory"),
         },
         {
-          label: "Workforce Hub",
+          label: "Staff",
           href: "/admin/hrm",
           icon: <Icons.HRM size={18} />,
           isActive: (p: string) =>
@@ -113,7 +114,7 @@ export function AppShell({
             p.startsWith("/admin/marketing"),
         },
         {
-          label: "Finance & Reports",
+          label: "Finance",
           href: "/admin/finance",
           icon: <Icons.Rupee size={18} />,
           isActive: (p: string) =>
@@ -121,7 +122,7 @@ export function AppShell({
             p.startsWith("/admin/reports"),
         },
         {
-          label: "B2B Affiliates",
+          label: "Affiliates",
           href: "/admin/affiliates",
           icon: <Icons.Briefcase size={18} />,
           isActive: (p: string) => p.startsWith("/admin/affiliates"),
@@ -129,10 +130,10 @@ export function AppShell({
       ],
     },
     {
-      title: "SYSTEM & CONTROL",
+      title: "SYSTEM",
       items: [
         {
-          label: "Master Settings",
+          label: "Settings",
           href: "/admin/config",
           icon: <Icons.Settings size={18} />,
           isActive: (p: string) =>
@@ -188,8 +189,8 @@ export function AppShell({
                     justifyContent: collapsed && !isMobileMenu ? "center" : "flex-start",
                     borderRadius: "8px",
                     textDecoration: "none",
-                    color: isSelected ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textSecondary,
-                    backgroundColor: isSelected ? (isDarkMode ? "rgba(45, 212, 191, 0.12)" : colors.accentBg) : "transparent",
+                    color: isSelected ? colors.accent : colors.textSecondary,
+                    backgroundColor: isSelected ? colors.accentBg : "transparent",
                     fontWeight: isSelected ? 600 : 500,
                     fontSize: "13.5px",
                     transition: "all 0.15s ease",
@@ -201,7 +202,7 @@ export function AppShell({
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      color: isSelected ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
+                      color: isSelected ? colors.accent : colors.textMuted,
                     }}
                   >
                     {item.icon}
@@ -219,10 +220,10 @@ export function AppShell({
                             padding: "2px 6px",
                             borderRadius: "4px",
                             backgroundColor: isSelected
-                              ? (isDarkMode ? "rgba(45, 212, 191, 0.2)" : colors.accentBg)
+                              ? colors.accentBg
                               : colors.cardSubtle,
-                            color: isSelected ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
-                            border: `1px solid ${isSelected ? (isDarkMode ? "rgba(45, 212, 191, 0.3)" : colors.border) : colors.border}`,
+                            color: isSelected ? colors.accent : colors.textMuted,
+                            border: `1px solid ${isSelected ? colors.accent : colors.border}`,
                           }}
                         >
                           {item.badge}
@@ -574,84 +575,7 @@ export function AppShell({
             </nav>
           </div>
 
-          {/* Center/Right: Dedicated Dashboards Switcher */}
-          <div
-            className="fabricare-dashboards-switcher"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              backgroundColor: colors.cardSubtle,
-              borderRadius: "8px",
-              padding: "3px",
-              border: `1px solid ${colors.border}`,
-              gap: "2px",
-            }}
-          >
-            <Link
-              href="/admin"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "4px 10px",
-                borderRadius: "6px",
-                fontSize: "12px",
-                fontWeight: pathname === "/admin" ? 600 : 500,
-                backgroundColor: pathname === "/admin" ? colors.card : "transparent",
-                color: pathname === "/admin" ? colors.accent : colors.textMuted,
-                textDecoration: "none",
-                boxShadow: pathname === "/admin" ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <Icons.Dashboard size={13} />
-              <span>Admin HQ</span>
-            </Link>
-
-            <Link
-              href="/pos"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "4px 10px",
-                borderRadius: "6px",
-                fontSize: "12px",
-                fontWeight: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? 600 : 500,
-                backgroundColor: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? colors.card : "transparent",
-                color: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? colors.accent : colors.textMuted,
-                textDecoration: "none",
-                boxShadow: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <Icons.POS size={13} />
-              <span>Counter POS</span>
-            </Link>
-
-            <Link
-              href="/factory"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "4px 10px",
-                borderRadius: "6px",
-                fontSize: "12px",
-                fontWeight: pathname?.startsWith("/factory") ? 600 : 500,
-                backgroundColor: pathname?.startsWith("/factory") ? colors.card : "transparent",
-                color: pathname?.startsWith("/factory") ? colors.accent : colors.textMuted,
-                textDecoration: "none",
-                boxShadow: pathname?.startsWith("/factory") ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <Icons.Factory size={13} />
-              <span>Central Factory</span>
-            </Link>
-          </div>
-
-          {/* Right: Search, Location Filter, Notifications, Theme, Profile, New Order */}
+          {/* Right: Search, Location Filter, Notifications, Theme, Profile, Actions */}
           <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
             {/* Global Search Input */}
             {onSearchChange && (
@@ -842,8 +766,8 @@ export function AppShell({
                   width: "26px",
                   height: "26px",
                   borderRadius: "6px",
-                  backgroundColor: isDarkMode ? "#173D32" : colors.accentBg,
-                  color: isDarkMode ? "#34D399" : colors.accent,
+                  backgroundColor: colors.accentBg,
+                  color: colors.accent,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -863,14 +787,14 @@ export function AppShell({
               </div>
             </div>
 
-            {/* "New Order" Primary Action Button (Forest Green #173D32) */}
+            {/* "+ Order" Primary Action Button */}
             {onNewOrderClick && (
               <button
                 onClick={onNewOrderClick}
                 style={{
-                  padding: "7px 14px",
+                  padding: "7px 12px",
                   borderRadius: "8px",
-                  backgroundColor: colors.accent, // #173D32
+                  backgroundColor: colors.accent,
                   color: "#ffffff",
                   border: "none",
                   fontWeight: 600,
@@ -878,16 +802,15 @@ export function AppShell({
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "5px",
                   transition: "background-color 0.15s ease",
-                  boxShadow: "0 1px 2px rgba(23, 61, 50, 0.2)",
                   minHeight: "36px",
                 }}
                 onMouseOver={(e) => (e.currentTarget.style.backgroundColor = colors.accentHover)}
                 onMouseOut={(e) => (e.currentTarget.style.backgroundColor = colors.accent)}
               >
                 <Icons.Plus size={15} />
-                <span className="fabricare-new-order-text">New Order</span>
+                <span className="fabricare-new-order-text">+ Order</span>
               </button>
             )}
 
@@ -993,7 +916,7 @@ export function AppShell({
             justifyContent: "center",
             gap: "3px",
             textDecoration: "none",
-            color: pathname === "/admin" ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
+            color: pathname === "/admin" ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: pathname === "/admin" ? 600 : 500,
             padding: "6px 12px",
@@ -1014,7 +937,7 @@ export function AppShell({
             justifyContent: "center",
             gap: "3px",
             textDecoration: "none",
-            color: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
+            color: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: (pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? 600 : 500,
             padding: "6px 12px",
@@ -1035,8 +958,8 @@ export function AppShell({
             width: "44px",
             height: "44px",
             borderRadius: "50%",
-            backgroundColor: isDarkMode ? "#2DD4BF" : colors.accent,
-            color: isDarkMode ? "#0B100E" : "#FFFFFF",
+            backgroundColor: colors.accent,
+            color: "#FFFFFF",
             border: "none",
             display: "flex",
             alignItems: "center",
@@ -1046,7 +969,7 @@ export function AppShell({
             marginTop: "-16px",
             flexShrink: 0,
           }}
-          title="New Order Intake"
+          title="New Order"
         >
           <Icons.Plus size={22} />
         </button>
@@ -1061,7 +984,7 @@ export function AppShell({
             justifyContent: "center",
             gap: "3px",
             textDecoration: "none",
-            color: (pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
+            color: (pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? colors.accent : colors.textMuted,
             fontSize: "10px",
             fontWeight: (pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? 600 : 500,
             padding: "6px 12px",

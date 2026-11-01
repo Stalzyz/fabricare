@@ -288,7 +288,18 @@ export const POST = route(async (req, actor) => {
     }).catch(() => {});
 
     return NextResponse.json(
-      { order: result.order, garments: result.garments, invoice: result.invoice },
+      {
+        order: {
+          ...result.order,
+          customer: result.customer,
+          location: result.location,
+          garments: result.garments,
+        },
+        garments: result.garments,
+        invoice: result.invoice,
+        customer: result.customer,
+        location: result.location,
+      },
       { status: 201 }
     );
   } catch (e: any) {

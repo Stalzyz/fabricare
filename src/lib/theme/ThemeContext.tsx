@@ -26,46 +26,59 @@ export interface ThemeColors {
   warningLight: string;
 }
 
+function hexToRgba(hex: string, alpha: number): string {
+  if (!hex) return `rgba(217, 119, 6, ${alpha})`;
+  let clean = hex.replace("#", "").trim();
+  if (clean.length === 3) {
+    clean = clean.split("").map((c) => c + c).join("");
+  }
+  if (clean.length !== 6) return `rgba(217, 119, 6, ${alpha})`;
+  const r = parseInt(clean.substring(0, 2), 16);
+  const g = parseInt(clean.substring(2, 4), 16);
+  const b = parseInt(clean.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 const lightColors: ThemeColors = {
-  bg: "#F7F8F7",
+  bg: "#F8FAFC",
   card: "#FFFFFF",
-  cardSubtle: "#F0F2F0",
-  cardHover: "#F4F6F4",
-  border: "#EAECE9",
-  borderSubtle: "#E0E3DE",
-  textPrimary: "#111827",
-  textSecondary: "#525866",
-  textMuted: "#8A909E",
-  accent: "#173D32", // Forest green primary accent
-  accentBg: "#EBF2EE", // Subtle forest green tint
-  accentHover: "#0F2921",
-  tagBg: "#F0F2F0",
+  cardSubtle: "#F1F5F9",
+  cardHover: "#E2E8F0",
+  border: "#E2E8F0",
+  borderSubtle: "#CBD5E1",
+  textPrimary: "#0F172A",
+  textSecondary: "#475569",
+  textMuted: "#94A3B8",
+  accent: "#D97706",
+  accentBg: "rgba(217, 119, 6, 0.12)",
+  accentHover: "#B45309",
+  tagBg: "#F1F5F9",
   danger: "#DC2626",
   dangerLight: "#FEF2F2",
-  success: "#15803D",
+  success: "#16A34A",
   successLight: "#F0FDF4",
   warning: "#D97706",
   warningLight: "#FFFBEB",
 };
 
 const darkColors: ThemeColors = {
-  bg: "#0B100E",
-  card: "#121A17",
-  cardSubtle: "#18221E",
-  cardHover: "#1E2B26",
-  border: "#202F29",
-  borderSubtle: "#2A3D35",
-  textPrimary: "#F3F5F4",
-  textSecondary: "#9AA49F",
-  textMuted: "#6B7771",
-  accent: "#2DD4BF",
-  accentBg: "rgba(45, 212, 191, 0.12)",
-  accentHover: "#5EEAD4",
-  tagBg: "#18221E",
+  bg: "#0B0F19",
+  card: "#111827",
+  cardSubtle: "#1F2937",
+  cardHover: "#374151",
+  border: "#1F2937",
+  borderSubtle: "#374151",
+  textPrimary: "#F9FAFB",
+  textSecondary: "#9CA3AF",
+  textMuted: "#6B7280",
+  accent: "#F59E0B",
+  accentBg: "rgba(245, 158, 11, 0.18)",
+  accentHover: "#FBBF24",
+  tagBg: "#1F2937",
   danger: "#EF4444",
   dangerLight: "rgba(239, 68, 68, 0.15)",
-  success: "#34D399",
-  successLight: "rgba(52, 211, 153, 0.15)",
+  success: "#22C55E",
+  successLight: "rgba(34, 197, 94, 0.15)",
   warning: "#F59E0B",
   warningLight: "rgba(245, 158, 11, 0.15)",
 };
@@ -87,13 +100,13 @@ const ThemeContext = createContext<ThemeContextValue>({
   setTheme: () => {},
   colors: lightColors,
   setBrandColors: () => {},
-  brandAccent: "#173D32",
+  brandAccent: "#D97706",
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("light");
-  const [customAccent, setCustomAccent] = useState<string>("#173D32");
-  const [customPrimary, setCustomPrimary] = useState<string>("#173D32");
+  const [customAccent, setCustomAccent] = useState<string>("");
+  const [customPrimary, setCustomPrimary] = useState<string>("");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -122,23 +135,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         document.documentElement.style.setProperty("--brand-primary", savedPrimary);
       }
 
-      // Also try fetching from config API
+      // Also sync from master config API
       fetch("/api/admin/config")
         .then((r) => r.json())
         .then((data) => {
           const cfg = data?.config;
-          if (cfg?.accentColor) {
-            setCustomAccent(cfg.accentColor);
+          const chosen = cfg?.primaryColor || cfg?.accentColor;
+          if (chosen) {
+            setCustomPrimary(chosen);
+            setCustomAccent(chosen);
             try {
-              localStorage.setItem("fabricare_brand_accent", cfg.accentColor);
-              document.documentElement.style.setProperty("--brand-accent", cfg.accentColor);
-            } catch {}
-          }
-          if (cfg?.primaryColor) {
-            setCustomPrimary(cfg.primaryColor);
-            try {
-              localStorage.setItem("fabricare_brand_primary", cfg.primaryColor);
-              document.documentElement.style.setProperty("--brand-primary", cfg.primaryColor);
+              localStorage.setItem("fabricare_brand_primary", chosen);
+              localStorage.setItem("fabricare_brand_accent", chosen);
+              document.documentElement.style.setProperty("--brand-primary", chosen);
+              document.documentElement.style.setProperty("--brand-accent", chosen);
             } catch {}
           }
         })
@@ -160,18 +170,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setBrandColors = (accent: string, primary?: string) => {
-    if (accent) {
-      setCustomAccent(accent);
+    const chosen = primary || accent;
+    if (chosen) {
+      setCustomPrimary(chosen);
+      setCustomAccent(chosen);
       try {
-        localStorage.setItem("fabricare_brand_accent", accent);
-        document.documentElement.style.setProperty("--brand-accent", accent);
-      } catch {}
-    }
-    if (primary) {
-      setCustomPrimary(primary);
-      try {
-        localStorage.setItem("fabricare_brand_primary", primary);
-        document.documentElement.style.setProperty("--brand-primary", primary);
+        localStorage.setItem("fabricare_brand_primary", chosen);
+        localStorage.setItem("fabricare_brand_accent", chosen);
+        document.documentElement.style.setProperty("--brand-primary", chosen);
+        document.documentElement.style.setProperty("--brand-accent", chosen);
       } catch {}
     }
   };
@@ -179,13 +186,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const isDarkMode = theme === "dark";
   const baseColors = isDarkMode ? darkColors : lightColors;
 
-  // Dynamically inject custom accent into ThemeColors
-  const activeAccent = isDarkMode ? (customAccent ? customAccent : "#2DD4BF") : (customAccent ? customAccent : "#173D32");
+  // Active brand color from master settings / localStorage
+  const activeBrand = customPrimary || customAccent || (isDarkMode ? "#F59E0B" : "#D97706");
+  const activeAccentBg = hexToRgba(activeBrand, isDarkMode ? 0.2 : 0.12);
 
   const colors: ThemeColors = {
     ...baseColors,
-    accent: activeAccent,
-    accentHover: activeAccent,
+    accent: activeBrand,
+    accentBg: activeAccentBg,
+    accentHover: activeBrand,
   };
 
   return (
@@ -197,7 +206,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setTheme,
         colors,
         setBrandColors,
-        brandAccent: activeAccent,
+        brandAccent: activeBrand,
       }}
     >
       <div
@@ -205,7 +214,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           minHeight: "100vh",
           backgroundColor: colors.bg,
           color: colors.textPrimary,
-          fontFamily: "'Inter', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif",
+          fontFamily: "'Poppins', -apple-system, BlinkMacSystemFont, sans-serif",
           transition: "background-color 0.2s ease, color 0.2s ease",
         }}
       >
@@ -219,4 +228,3 @@ export function useTheme() {
   const context = useContext(ThemeContext);
   return context;
 }
-

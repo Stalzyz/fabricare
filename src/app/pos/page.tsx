@@ -6,6 +6,17 @@ import { useTheme } from "@/lib/theme/ThemeContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { Icons } from "@/components/ui/Icons";
 
+function safeUUID(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 type Loc = {
   id: string;
   code: string;
@@ -190,7 +201,7 @@ export default function Pos() {
   const [fastMode, setFastMode] = useState<boolean>(true); // Fast POS mode enabled by default
   const [showDefectDrawer, setShowDefectDrawer] = useState<boolean>(false);
 
-  const idem = useRef(crypto.randomUUID());
+  const idem = useRef(safeUUID());
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -416,7 +427,21 @@ export default function Pos() {
       if (!r.ok) {
         setMsg({ text: d.error ?? "Could not create order", error: true });
       } else {
-        setOrder(d);
+        const selectedLocationObj = locs.find((l) => l.id === loc);
+        const resolvedCustomer = d.customer || cust;
+        const enriched = {
+          ...d,
+          customer: resolvedCustomer,
+          location: d.location || selectedLocationObj,
+          garments: d.garments || garments,
+          order: {
+            ...d.order,
+            customer: resolvedCustomer,
+            location: d.location || selectedLocationObj,
+            garments: d.garments || garments,
+          },
+        };
+        setOrder(enriched);
       }
     } catch {
       setMsg({ text: "Network error booking order", error: true });
@@ -508,21 +533,35 @@ export default function Pos() {
         return;
       }
 
-      let finalOrder = d;
+      const selectedLocationObj = locs.find((l) => l.id === loc);
+      const resolvedCustomer = d.customer || activeCustomer;
+      let finalOrder = {
+        ...d,
+        customer: resolvedCustomer,
+        location: d.location || selectedLocationObj,
+        garments: d.garments || garments,
+        order: {
+          ...d.order,
+          customer: resolvedCustomer,
+          location: d.location || selectedLocationObj,
+          garments: d.garments || garments,
+        },
+      };
+
       // If cash or UPI selected, record full payment immediately
       if ((paymentMethod === "CASH" || paymentMethod === "UPI") && d.order?.id) {
         const due = d.order.totalPaise;
         try {
           const payRes = await fetch(`/api/orders/${d.order.id}/payments`, {
             method: "POST",
-            headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
+            headers: { "content-type": "application/json", "idempotency-key": safeUUID() },
             body: JSON.stringify({ paymentLocationId: loc, amountPaise: due, method: paymentMethod }),
           });
           const payData = await payRes.json();
           if (payRes.ok && payData.payment) {
             finalOrder = {
-              ...d,
-              order: { ...d.order, paidPaise: d.order.paidPaise + payData.payment.amountPaise },
+              ...finalOrder,
+              order: { ...finalOrder.order, paidPaise: (finalOrder.order?.paidPaise || 0) + payData.payment.amountPaise },
             };
           }
         } catch (payErr) {
@@ -532,7 +571,7 @@ export default function Pos() {
 
       setOrder(finalOrder);
       setShowThermalPreview(true);
-      setMsg({ text: `Order #${finalOrder.order.orderNumber} booked & ready for print!`, error: false });
+      setMsg({ text: `Order #${finalOrder.order?.orderNumber || "NEW"} booked!`, error: false });
     } catch (err: any) {
       setMsg({ text: `Network error booking order: ${err.message}`, error: true });
     } finally {
@@ -657,16 +696,15 @@ export default function Pos() {
               gap: "6px",
               padding: "8px 14px",
               borderRadius: "8px",
-              border: `1px solid ${fastMode ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.border}`,
-              backgroundColor: fastMode ? (isDarkMode ? "rgba(45, 212, 191, 0.15)" : "#ECFDF5") : colors.cardSubtle,
-              color: fastMode ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textSecondary,
+              border: `1px solid ${fastMode ? colors.accent : colors.border}`,
+              backgroundColor: fastMode ? colors.accentBg : colors.cardSubtle,
+              color: fastMode ? colors.accent : colors.textSecondary,
               fontSize: "12px",
               fontWeight: 600,
               cursor: "pointer",
             }}
           >
-            <Icons.Zap size={14} />
-            <span>{fastMode ? "Fast Mode (Active)" : "Detailed Mode"}</span>
+            <span>{fastMode ? "Fast" : "Detailed"}</span>
           </button>
 
           <Link
@@ -686,7 +724,7 @@ export default function Pos() {
             }}
           >
             <Icons.Store size={14} />
-            <span>Branch Terminal</span>
+            <span>Branch</span>
           </Link>
         </div>
       </div>
@@ -753,7 +791,7 @@ export default function Pos() {
                   fontSize: "12.5px",
                   fontWeight: mobileTab === "CATALOG" ? 600 : 500,
                   backgroundColor: mobileTab === "CATALOG" ? colors.card : "transparent",
-                  color: mobileTab === "CATALOG" ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
+                  color: mobileTab === "CATALOG" ? colors.accent : colors.textMuted,
                   cursor: "pointer",
                   boxShadow: mobileTab === "CATALOG" ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
                   display: "flex",
@@ -763,7 +801,7 @@ export default function Pos() {
                 }}
               >
                 <Icons.POS size={14} />
-                <span>1. Catalog Intake</span>
+                <span>Catalog</span>
               </button>
               <button
                 onClick={() => setMobileTab("TICKET")}
@@ -775,7 +813,7 @@ export default function Pos() {
                   fontSize: "12.5px",
                   fontWeight: mobileTab === "TICKET" ? 600 : 500,
                   backgroundColor: mobileTab === "TICKET" ? colors.card : "transparent",
-                  color: mobileTab === "TICKET" ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
+                  color: mobileTab === "TICKET" ? colors.accent : colors.textMuted,
                   cursor: "pointer",
                   boxShadow: mobileTab === "TICKET" ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
                   display: "flex",
@@ -785,14 +823,14 @@ export default function Pos() {
                 }}
               >
                 <Icons.Orders size={14} />
-                <span>2. Order Ticket ({garments.length})</span>
+                <span>Ticket ({garments.length})</span>
                 {garments.length > 0 && (
                   <span
                     style={{
                       fontSize: "10px",
                       fontWeight: 700,
-                      backgroundColor: isDarkMode ? "#2DD4BF" : colors.accent,
-                      color: isDarkMode ? "#0B100E" : "#FFFFFF",
+                      backgroundColor: colors.accent,
+                      color: "#FFFFFF",
                       padding: "1px 5px",
                       borderRadius: "10px",
                     }}
@@ -833,12 +871,12 @@ export default function Pos() {
               >
                 <Icons.CheckCircle size={24} />
               </div>
-              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Order Booked Successfully!</h2>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Order Booked!</h2>
               <div style={{ fontSize: "16px", fontWeight: 600, color: colors.accent, marginTop: "4px", fontFamily: "monospace" }}>
-                #{order.order.orderNumber}
+                #{order?.order?.orderNumber || "NEW"}
               </div>
               <p style={{ margin: "6px 0 0", fontSize: "13px", color: colors.textMuted }}>
-                Customer: <strong>{order.order.customer.name}</strong> ({order.order.customer.mobile})
+                Customer: <strong>{order?.customer?.name || order?.order?.customer?.name || "Walk-in Guest"}</strong> ({order?.customer?.mobile || order?.order?.customer?.mobile || ""})
               </p>
             </div>
 
@@ -852,30 +890,30 @@ export default function Pos() {
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "8px" }}>
-                <span>Total Garment Count:</span>
-                <strong>{order.order.garments.length} pcs</strong>
+                <span>Items:</span>
+                <strong>{(order?.garments?.length || order?.order?.garments?.length || garments.length || 0)} pcs</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "8px" }}>
-                <span>Total Order Value:</span>
-                <strong>₹{(order.order.totalPaise / 100).toFixed(2)}</strong>
+                <span>Total:</span>
+                <strong>₹{(((order?.order?.totalPaise || 0)) / 100).toFixed(2)}</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "8px" }}>
-                <span>Paid Advance:</span>
-                <strong style={{ color: "#0D9488" }}>₹{(order.order.paidPaise / 100).toFixed(2)}</strong>
+                <span>Paid:</span>
+                <strong style={{ color: colors.accent }}>₹{(((order?.order?.paidPaise || 0)) / 100).toFixed(2)}</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px", fontWeight: 700, paddingTop: "8px", borderTop: `1px dashed ${colors.border}` }}>
-                <span>Balance Due at Collection:</span>
-                <span style={{ color: order.order.totalPaise - order.order.paidPaise > 0 ? "#DC2626" : "#0D9488" }}>
-                  ₹{((order.order.totalPaise - order.order.paidPaise) / 100).toFixed(2)}
+                <span>Due:</span>
+                <span style={{ color: (order?.order?.totalPaise || 0) - (order?.order?.paidPaise || 0) > 0 ? "#DC2626" : colors.accent }}>
+                  ₹{(((order?.order?.totalPaise || 0) - (order?.order?.paidPaise || 0)) / 100).toFixed(2)}
                 </span>
               </div>
             </div>
 
             {/* Advance payment quick options if balance due */}
-            {order.order.totalPaise - order.order.paidPaise > 0 && (
+            {(order?.order?.totalPaise || 0) - (order?.order?.paidPaise || 0) > 0 && (
               <div style={{ marginBottom: "24px" }}>
                 <div style={{ fontSize: "12px", fontWeight: 600, marginBottom: "8px" }}>
-                  Record Advance Payment Now:
+                  Advance Payment:
                 </div>
                 <div style={{ display: "flex", gap: "8px" }}>
                   {(["UPI", "CASH", "CARD"] as const).map((m) => (
@@ -894,7 +932,7 @@ export default function Pos() {
                         cursor: "pointer",
                       }}
                     >
-                      Collect via {m}
+                      {m}
                     </button>
                   ))}
                 </div>
@@ -904,7 +942,7 @@ export default function Pos() {
             {/* Print actions */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", marginBottom: "20px" }}>
               <button
-                onClick={() => window.open(`/pos/print/tags/${order.order.id}?auto=true`, "_blank")}
+                onClick={() => window.open(`/pos/print/tags/${order?.order?.id}?auto=true`, "_blank")}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -921,11 +959,11 @@ export default function Pos() {
                 }}
               >
                 <Icons.Tag size={16} />
-                <span>Print Garment Tags</span>
+                <span>Tags</span>
               </button>
 
               <button
-                onClick={() => window.open(`/pos/print/receipt/${order.order.id}?auto=true`, "_blank")}
+                onClick={() => window.open(`/pos/print/receipt/${order?.order?.id}?auto=true`, "_blank")}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -942,7 +980,7 @@ export default function Pos() {
                 }}
               >
                 <Icons.Printer size={16} />
-                <span>Print 80mm Receipt</span>
+                <span>Receipt</span>
               </button>
 
               <button
@@ -955,15 +993,15 @@ export default function Pos() {
                   padding: "12px",
                   borderRadius: "8px",
                   border: `1px solid ${colors.border}`,
-                  backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.12)" : colors.accentBg,
-                  color: isDarkMode ? "#2DD4BF" : colors.accent,
+                  backgroundColor: colors.accentBg,
+                  color: colors.accent,
                   fontSize: "12px",
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
               >
                 <Icons.Eye size={16} />
-                <span>Preview Thermal Tags</span>
+                <span>Preview</span>
               </button>
             </div>
 
@@ -1254,7 +1292,7 @@ export default function Pos() {
                 cursor: "pointer",
               }}
             >
-              + Start Next Customer Order
+              + Next Order
             </button>
           </div>
         ) : (
@@ -1321,13 +1359,13 @@ export default function Pos() {
                         cursor: "pointer",
                       }}
                     >
-                      Change Customer
+                      Change
                     </button>
                   </div>
                 ) : (
                   <div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                      <span style={{ fontSize: "13px", fontWeight: 600 }}>Customer Lookup / New Guest:</span>
+                      <span style={{ fontSize: "13px", fontWeight: 600 }}>Customer:</span>
                       <button
                         onClick={useWalkInGuest}
                         style={{
@@ -1340,7 +1378,7 @@ export default function Pos() {
                           textDecoration: "underline",
                         }}
                       >
-                        Use Walk-in Guest &rarr;
+                        Walk-in
                       </button>
                     </div>
 
@@ -1350,7 +1388,7 @@ export default function Pos() {
                           type="text"
                           value={q}
                           onChange={(e) => search(e.target.value)}
-                          placeholder="Search customer by 10-digit mobile, name, or company..."
+                          placeholder="Search mobile, name..."
                           style={{
                             width: "100%",
                             padding: "10px 14px 10px 34px",
@@ -1609,7 +1647,7 @@ export default function Pos() {
                               cursor: "pointer",
                             }}
                           >
-                            Save & Select Customer
+                            Save
                           </button>
                         </div>
                       </div>
@@ -1621,7 +1659,7 @@ export default function Pos() {
               {/* Service Selection Tabs */}
               <div style={{ marginBottom: "16px" }}>
                 <div style={{ fontSize: "12px", fontWeight: 600, color: colors.textMuted, marginBottom: "8px" }}>
-                  1. SELECT CARE SERVICE:
+                  1. Service:
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(serviceList.length, 3)}, 1fr)`, gap: "10px" }}>
                   {serviceList.map((s) => (
@@ -1632,7 +1670,7 @@ export default function Pos() {
                         padding: "12px 14px",
                         borderRadius: "10px",
                         border: `1px solid ${service === s.key ? colors.accent : colors.border}`,
-                        backgroundColor: service === s.key ? (isDarkMode ? "#1A382E" : "#E8F5E9") : colors.card,
+                        backgroundColor: service === s.key ? colors.accentBg : colors.card,
                         color: service === s.key ? colors.accent : colors.textPrimary,
                         cursor: "pointer",
                         textAlign: "left",
@@ -1657,7 +1695,7 @@ export default function Pos() {
                 }}
               >
                 <div style={{ fontSize: "12px", fontWeight: 600, color: colors.textMuted, marginBottom: "12px" }}>
-                  2. ADD GARMENTS TO TICKET (TAP TO RING UP):
+                  2. Garments:
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "10px" }}>
@@ -2175,7 +2213,7 @@ export default function Pos() {
               {fastMode ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                   <div style={{ fontSize: "11px", fontWeight: 700, color: colors.textMuted, letterSpacing: "0.5px" }}>
-                    1-CLICK QUICK CHECKOUT:
+                    Checkout:
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                     <button
@@ -2185,7 +2223,7 @@ export default function Pos() {
                         padding: "12px 6px",
                         borderRadius: "8px",
                         border: "none",
-                        backgroundColor: garments.length === 0 ? colors.cardSubtle : (isDarkMode ? "#0D9488" : colors.accent),
+                        backgroundColor: garments.length === 0 ? colors.cardSubtle : colors.accent,
                         color: garments.length === 0 ? colors.textMuted : "#FFFFFF",
                         fontSize: "13px",
                         fontWeight: 600,
@@ -2197,7 +2235,7 @@ export default function Pos() {
                       }}
                     >
                       <Icons.CreditCard size={15} />
-                      <span>{isSubmitting ? "..." : `Pay UPI (₹${estimatedTotalRupees})`}</span>
+                      <span>{isSubmitting ? "..." : `UPI`}</span>
                     </button>
 
                     <button
@@ -2219,7 +2257,7 @@ export default function Pos() {
                       }}
                     >
                       <Icons.Rupee size={15} />
-                      <span>{isSubmitting ? "..." : `Pay Cash (₹${estimatedTotalRupees})`}</span>
+                      <span>{isSubmitting ? "..." : `Cash`}</span>
                     </button>
                   </div>
 
@@ -2243,7 +2281,7 @@ export default function Pos() {
                     }}
                   >
                     <Icons.Clock size={14} />
-                    <span>Pay Later on Delivery / Pickup</span>
+                    <span>Pay Later</span>
                   </button>
                 </div>
               ) : (
@@ -2270,8 +2308,8 @@ export default function Pos() {
                   <Icons.POS size={18} />
                   <span>
                     {isSubmitting
-                      ? "Generating Order & Tags..."
-                      : `Book Order & Generate Tags (${garments.length} pcs)`}
+                      ? "..."
+                      : `Book (${garments.length})`}
                   </span>
                 </button>
               )}

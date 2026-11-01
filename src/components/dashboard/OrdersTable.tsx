@@ -208,7 +208,7 @@ export function OrdersTable({
               {[
                 { id: "ALL", label: "All" },
                 { id: "INTAKE", label: "Intake" },
-                { id: "PROCESSING", label: "In Processing" },
+                { id: "PROCESSING", label: "Processing" },
                 { id: "READY", label: "Ready" },
                 { id: "COLLECTED", label: "Collected" },
               ].map((pill) => (
@@ -220,7 +220,7 @@ export function OrdersTable({
                   }}
                   style={{
                     background: selectedStageFilter === pill.id ? colors.card : "transparent",
-                    color: selectedStageFilter === pill.id ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
+                    color: selectedStageFilter === pill.id ? colors.accent : colors.textMuted,
                     border: "none",
                     borderRadius: "4px",
                     padding: "4px 8px",
@@ -452,7 +452,7 @@ export function OrdersTable({
                         }}
                       >
                         <Icons.Eye size={13} />
-                        <span>Inspect</span>
+                        <span>View</span>
                       </button>
                     </td>
                   </tr>
@@ -575,7 +575,7 @@ export function OrdersTable({
                   }}
                 >
                   <Icons.Eye size={15} />
-                  <span>Inspect Order Chits</span>
+                  <span>View</span>
                 </button>
               </div>
             );

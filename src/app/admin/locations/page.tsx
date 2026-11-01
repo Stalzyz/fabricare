@@ -147,9 +147,9 @@ export default function LocationsManagementPage() {
     <AppShell
       breadcrumbs={[{ label: "Operations", href: "/admin" }, { label: "Pickup Points & Plant" }]}
       headerActions={
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <Link
-            href="/pickup-point"
+            href="/admin/locations/new?type=FACTORY"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -164,15 +164,15 @@ export default function LocationsManagementPage() {
               textDecoration: "none",
             }}
           >
-            <Icons.Store size={16} />
-            Counter Terminal
+            <Icons.Plus size={15} />
+            <span>+ Factory</span>
           </Link>
           <Link
-            href="/admin/locations/new"
+            href="/admin/locations/new?type=PICKUP_POINT"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "6px",
               backgroundColor: colors.accent,
               color: "#FFFFFF",
               border: "none",
@@ -183,8 +183,8 @@ export default function LocationsManagementPage() {
               textDecoration: "none",
             }}
           >
-            <Icons.Plus size={16} />
-            Add Pickup Point
+            <Icons.Plus size={15} />
+            <span>+ Store</span>
           </Link>
         </div>
       }

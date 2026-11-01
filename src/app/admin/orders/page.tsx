@@ -76,70 +76,51 @@ export default function OrdersManagementPage() {
       locations={locations}
       onNewOrderClick={() => setNewOrderDrawerOpen(true)}
       headerActions={
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <Link
-            href="/pos"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              backgroundColor: colors.cardSubtle,
-              color: colors.textPrimary,
-              border: `1px solid ${colors.border}`,
-              borderRadius: "6px",
-              padding: "7px 12px",
-              fontSize: "12px",
-              fontWeight: 500,
-              textDecoration: "none",
-            }}
-          >
-            <Icons.POS size={14} />
-            <span>POS Counter Register</span>
-          </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <button
             onClick={() => setB2bDrawerOpen(true)}
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
-              backgroundColor: isDarkMode ? "#2DD4BF" : colors.accent,
-              color: isDarkMode ? "#0B100E" : "#FFFFFF",
+              backgroundColor: colors.accent,
+              color: "#FFFFFF",
               border: "none",
               borderRadius: "6px",
-              padding: "7px 14px",
+              padding: "7px 12px",
               fontSize: "12px",
               fontWeight: 600,
               cursor: "pointer",
             }}
           >
             <Icons.Building size={14} />
-            <span>+ B2B Corporate Order</span>
+            <span>+ B2B</span>
           </button>
         </div>
       }
     >
       <div style={{ maxWidth: "1280px", margin: "0 auto", paddingBottom: "40px" }}>
         {/* Header Title */}
-        <div style={{ marginBottom: "24px" }}>
+        <div style={{ marginBottom: "20px" }}>
           <h1
             style={{
-              fontSize: "24px",
+              fontSize: "22px",
               fontWeight: 600,
               color: colors.textPrimary,
               margin: 0,
               letterSpacing: "-0.02em",
             }}
           >
-            Orders & Production Pipeline
+            Orders
           </h1>
           <p
             style={{
-              fontSize: "14px",
+              fontSize: "13px",
               color: colors.textSecondary,
               margin: "4px 0 0 0",
             }}
           >
-            Complete intake log, garment tracking chits, factory stages, and handover delivery statuses.
+            Intake log, garment tracking, plant stages, and handover delivery statuses.
           </p>
         </div>
 
@@ -161,8 +142,8 @@ export default function OrdersManagementPage() {
               borderRadius: "6px",
               fontSize: "13px",
               fontWeight: 600,
-              backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.15)" : colors.accentBg,
-              color: isDarkMode ? "#2DD4BF" : colors.accent,
+              backgroundColor: colors.accentBg,
+              color: colors.accent,
               textDecoration: "none",
               display: "inline-flex",
               alignItems: "center",
@@ -170,7 +151,7 @@ export default function OrdersManagementPage() {
             }}
           >
             <Icons.Orders size={15} />
-            <span>Orders Register</span>
+            <span>Orders</span>
           </Link>
           <Link
             href="/admin/customers"
@@ -188,7 +169,7 @@ export default function OrdersManagementPage() {
             }}
           >
             <Icons.Customers size={15} />
-            <span>Customers CRM</span>
+            <span>Customers</span>
           </Link>
           <Link
             href="/admin/invoices"
@@ -206,7 +187,7 @@ export default function OrdersManagementPage() {
             }}
           >
             <Icons.Invoices size={15} />
-            <span>Invoices Register</span>
+            <span>Invoices</span>
           </Link>
         </div>
 
@@ -267,7 +248,7 @@ export default function OrdersManagementPage() {
               }}
             >
               <Icons.Refresh size={14} />
-              Sync Orders
+              Sync
             </button>
           </div>
         </div>
