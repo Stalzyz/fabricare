@@ -1315,7 +1315,7 @@ export default function ConfigurationCentrePage() {
 
             {/* ───────────── 4. SERVICES & GARMENT CATEGORIES ───────────── */}
             {activeTab === "services" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px" }}>
                 {/* Garment Categories */}
                 <div
                   style={{
@@ -2275,7 +2275,7 @@ export default function ConfigurationCentrePage() {
 
             {/* ───────────── 9. INVOICES & RECEIPTS ───────────── */}
             {activeTab === "invoices" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "20px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px" }}>
                 <div
                   style={{
                     backgroundColor: colors.card,
@@ -2616,7 +2616,7 @@ export default function ConfigurationCentrePage() {
 
             {/* ───────────── 11. HRM & PAYROLL ───────────── */}
             {activeTab === "hrm" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px" }}>
                 <div
                   style={{
                     backgroundColor: colors.card,
@@ -2864,7 +2864,7 @@ export default function ConfigurationCentrePage() {
 
             {/* ───────────── 13. NOTIFICATIONS & AUTOMATIONS ───────────── */}
             {activeTab === "automations" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px" }}>
                 {/* Notification Templates */}
                 <div
                   style={{
@@ -3482,10 +3482,9 @@ export default function ConfigurationCentrePage() {
                 width: "100%",
                 maxWidth: "500px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -3773,10 +3772,9 @@ export default function ConfigurationCentrePage() {
                 width: "100%",
                 maxWidth: "520px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -3972,10 +3970,9 @@ export default function ConfigurationCentrePage() {
                 width: "100%",
                 maxWidth: "440px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -4174,10 +4171,9 @@ export default function ConfigurationCentrePage() {
                 width: "100%",
                 maxWidth: "460px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -4332,10 +4328,9 @@ export default function ConfigurationCentrePage() {
                 width: "100%",
                 maxWidth: "480px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -4525,10 +4520,9 @@ export default function ConfigurationCentrePage() {
                 width: "100%",
                 maxWidth: "480px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>

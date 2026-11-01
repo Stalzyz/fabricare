@@ -913,10 +913,10 @@ export default function HRMManagementPage() {
         {/* ─── ADD EMPLOYEE MODAL ─── */}
         {showAddModal && (
           <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0, 0, 0, 0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: "20px" }}>
-            <div style={{ backgroundColor: colors.card, borderRadius: "12px", border: `1px solid ${colors.border}`, padding: "24px", width: "100%", maxWidth: "540px", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)" }}>
+            <div role="dialog" aria-modal="true" aria-label="Add New Staff Member" style={{ backgroundColor: colors.card, borderRadius: "8px", border: `1px solid ${colors.border}`, padding: "24px", width: "100%", maxWidth: "540px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
                 <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: colors.textPrimary }}>Add New Staff Member</h3>
-                <button onClick={() => setShowAddModal(false)} style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer" }}><Icons.Close size={18} /></button>
+                <button type="button" aria-label="Close modal" onClick={() => setShowAddModal(false)} style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", minWidth: "36px", minHeight: "36px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icons.Close size={18} /></button>
               </div>
 
               <form onSubmit={handleAddEmployee}>

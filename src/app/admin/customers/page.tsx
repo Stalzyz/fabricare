@@ -499,7 +499,7 @@ export default function CustomersManagementPage() {
               backgroundColor: colors.card,
               border: `1px solid ${colors.borderSubtle}`,
               borderRadius: "8px",
-              overflow: "hidden",
+              overflowX: "auto",
             }}
           >
             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
@@ -731,14 +731,15 @@ export default function CustomersManagementPage() {
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
               style={{
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
                 width: "100%",
                 maxWidth: "540px",
-                boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -894,6 +895,8 @@ export default function CustomersManagementPage() {
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
               style={{
                 backgroundColor: colors.card,
                 border: `1px solid ${colors.borderSubtle}`,
@@ -901,7 +904,6 @@ export default function CustomersManagementPage() {
                 width: "100%",
                 maxWidth: "460px",
                 padding: "24px",
-                boxShadow: "0 10px 25px rgba(0, 0, 0, 0.1)",
               }}
             >
               <div

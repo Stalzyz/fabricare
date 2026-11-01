@@ -771,6 +771,8 @@ export default function EmployeeTasksPage() {
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
               style={{
                 backgroundColor: colors.card,
                 border: `1px solid ${colors.borderSubtle}`,
@@ -778,7 +780,6 @@ export default function EmployeeTasksPage() {
                 width: "100%",
                 maxWidth: "520px",
                 padding: "24px",
-                boxShadow: "0 10px 25px rgba(0, 0, 0, 0.1)",
               }}
             >
               <div

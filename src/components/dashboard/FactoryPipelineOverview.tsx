@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { Icons } from "@/components/ui/Icons";
+import { CleanCard } from "@/components/ui/CleanCard";
 
 export interface FactoryPipelineData {
   incoming: number;
@@ -24,68 +25,43 @@ export function FactoryPipelineOverview({ pipeline }: FactoryPipelineOverviewPro
   const { isDarkMode, colors } = useTheme();
 
   const stages = [
-    { key: "incoming", label: "Incoming Garments", count: pipeline.incoming, icon: <Icons.Truck size={15} />, note: "In transit / drop chute" },
-    { key: "sorting", label: "Sorting", count: pipeline.sorting, icon: <Icons.Tag size={15} />, note: "Tag verification & binning" },
-    { key: "cleaning", label: "Cleaning", count: pipeline.cleaning, icon: <Icons.Factory size={15} />, note: "Hydro-wash & dry-clean drum" },
-    { key: "ironing", label: "Ironing", count: pipeline.ironing, icon: <Icons.Zap size={15} />, note: "Steam formers & utility press" },
-    { key: "qualityCheck", label: "Quality Check", count: pipeline.qualityCheck, icon: <Icons.CheckCircle size={15} />, note: "Stain inspection & touchup" },
-    { key: "packing", label: "Packing", count: pipeline.packing, icon: <Icons.Archive size={15} />, note: "Garment bag seal & hanger" },
-    { key: "readyForDispatch", label: "Ready for Dispatch", count: pipeline.readyForDispatch, icon: <Icons.Check size={15} />, note: "Outward manifest stage" },
+    { key: "incoming", label: "Incoming Garments", count: pipeline.incoming, icon: <Icons.Truck size={14} />, note: "In transit / drop chute" },
+    { key: "sorting", label: "Sorting", count: pipeline.sorting, icon: <Icons.Tag size={14} />, note: "Tag verification & binning" },
+    { key: "cleaning", label: "Cleaning", count: pipeline.cleaning, icon: <Icons.Factory size={14} />, note: "Hydro-wash & dry-clean drum" },
+    { key: "ironing", label: "Ironing", count: pipeline.ironing, icon: <Icons.Zap size={14} />, note: "Steam formers & utility press" },
+    { key: "qualityCheck", label: "Quality Check", count: pipeline.qualityCheck, icon: <Icons.CheckCircle size={14} />, note: "Stain inspection & touchup" },
+    { key: "packing", label: "Packing", count: pipeline.packing, icon: <Icons.Archive size={14} />, note: "Garment bag seal & hanger" },
+    { key: "readyForDispatch", label: "Ready for Dispatch", count: pipeline.readyForDispatch, icon: <Icons.Check size={14} />, note: "Outward manifest stage" },
   ];
 
   return (
-    <div
-      style={{
-        backgroundColor: colors.card,
-        borderRadius: "10px",
-        border: `1px solid ${colors.border}`,
-        padding: "clamp(16px, 2.5vw, 20px)",
-        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.03)",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "8px",
-          marginBottom: "16px",
-        }}
-      >
-        <div>
-          <div style={{ fontSize: "14px", fontWeight: 600, color: colors.textPrimary, letterSpacing: "-0.01em" }}>
-            Central Plant Production Pipeline
-          </div>
-          <div style={{ fontSize: "12px", color: colors.textSecondary, marginTop: "2px" }}>
-            Real-time batch progression across central plant workcenters
-          </div>
-        </div>
-
+    <CleanCard
+      title="Central Plant Production Pipeline"
+      subtitle="Real-time batch progression across central plant workcenters"
+      action={
         <Link
           href="/factory"
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: "5px",
+            gap: "4px",
             fontSize: "12px",
             fontWeight: 600,
             color: isDarkMode ? "#2DD4BF" : colors.accent,
             textDecoration: "none",
+            minHeight: "32px",
           }}
         >
-          <span>Open Factory Floor</span>
+          <span>Open Floor</span>
           <Icons.ChevronRight size={13} />
         </Link>
-      </div>
-
-      {/* 7 Production Stages: Compact Operational Summary */}
+      }
+    >
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
-          gap: "10px",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 136px), 1fr))",
+          gap: "8px",
         }}
       >
         {stages.map((stage, idx) => {
@@ -95,18 +71,16 @@ export function FactoryPipelineOverview({ pipeline }: FactoryPipelineOverviewPro
             <div
               key={stage.key}
               style={{
-                borderRadius: "8px",
-                border: `1px solid ${colors.border}`,
-                backgroundColor: hasWork ? colors.card : colors.cardSubtle,
+                borderRadius: "6px",
+                backgroundColor: hasWork ? colors.accentBg : colors.cardSubtle,
                 padding: "12px",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
-                minHeight: "86px",
-                transition: "border-color 0.15s ease",
+                minHeight: "82px",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
                 <span
                   style={{
                     color: hasWork ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
@@ -120,6 +94,7 @@ export function FactoryPipelineOverview({ pipeline }: FactoryPipelineOverviewPro
                     fontSize: "10px",
                     fontWeight: 600,
                     color: colors.textMuted,
+                    fontVariantNumeric: "tabular-nums",
                   }}
                 >
                   0{idx + 1}
@@ -129,20 +104,21 @@ export function FactoryPipelineOverview({ pipeline }: FactoryPipelineOverviewPro
               <div>
                 <div
                   style={{
-                    fontSize: "18px",
+                    fontSize: "19px",
                     fontWeight: 700,
                     color: hasWork ? colors.textPrimary : colors.textMuted,
                     lineHeight: 1.1,
+                    fontVariantNumeric: "tabular-nums",
                   }}
                 >
                   {stage.count}
                 </div>
                 <div
                   style={{
-                    fontSize: "12px",
+                    fontSize: "11.5px",
                     fontWeight: 500,
                     color: colors.textSecondary,
-                    marginTop: "3px",
+                    marginTop: "4px",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -156,6 +132,6 @@ export function FactoryPipelineOverview({ pipeline }: FactoryPipelineOverviewPro
           );
         })}
       </div>
-    </div>
+    </CleanCard>
   );
 }

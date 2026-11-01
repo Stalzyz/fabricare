@@ -192,40 +192,43 @@ export function B2BOrderDrawer({ open, onClose, onCreated, locations }: B2BOrder
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="B2B Corporate Bulk Intake"
         style={{
           width: "100%",
           maxWidth: "840px",
-          height: "100%",
+          height: "100dvh",
           backgroundColor: colors.card,
           borderLeft: `1px solid ${colors.border}`,
           display: "flex",
           flexDirection: "column",
-          boxShadow: "-10px 0 25px rgba(0, 0, 0, 0.2)",
         }}
       >
         {/* Header */}
         <div
           style={{
-            padding: "20px 28px",
+            padding: "clamp(14px, 2vw, 20px) clamp(16px, 3vw, 28px)",
             borderBottom: `1px solid ${colors.border}`,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            gap: "12px",
           }}
         >
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 700, color: colors.textPrimary }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <h2 style={{ margin: 0, fontSize: "clamp(15px, 2vw, 18px)", fontWeight: 700, color: colors.textPrimary }}>
                 B2B Corporate & Institutional Bulk Intake
               </h2>
               <span
                 style={{
-                  fontSize: "11px",
-                  fontWeight: 700,
+                  fontSize: "10.5px",
+                  fontWeight: 600,
                   padding: "2px 8px",
                   borderRadius: "4px",
-                  backgroundColor: "#E0E7FF",
-                  color: "#3730A3",
+                  backgroundColor: colors.accentBg,
+                  color: colors.accent,
                 }}
               >
                 18% GST TAX INVOICE
@@ -237,15 +240,29 @@ export function B2BOrderDrawer({ open, onClose, onCreated, locations }: B2BOrder
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: "4px" }}
+            aria-label="Close B2B intake drawer"
+            style={{
+              background: "none",
+              border: "none",
+              color: colors.textMuted,
+              cursor: "pointer",
+              padding: "8px",
+              minWidth: "36px",
+              minHeight: "36px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "6px",
+            }}
           >
             <Icons.Close size={20} />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: "auto", padding: "24px 28px" }}>
+        <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", padding: "clamp(16px, 3vw, 24px)" }}>
           {errorMsg && (
             <div
               style={{

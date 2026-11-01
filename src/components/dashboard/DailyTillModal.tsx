@@ -69,47 +69,50 @@ export function DailyTillModal({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Daily Till and Cash Reconciliation"
         style={{
           width: "100%",
-          maxWidth: "580px",
+          maxWidth: "560px",
           backgroundColor: colors.card,
           border: `1px solid ${colors.border}`,
-          borderRadius: "14px",
-          boxShadow: "0 20px 40px rgba(0, 0, 0, 0.3)",
+          borderRadius: "8px",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
-          maxHeight: "90vh",
+          maxHeight: "90dvh",
         }}
       >
         {/* Header */}
         <div
           style={{
-            padding: "16px 22px",
+            padding: "16px 20px",
             borderBottom: `1px solid ${colors.border}`,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: colors.cardSubtle,
+            gap: "10px",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div
               style={{
-                width: "36px",
-                height: "36px",
-                borderRadius: "8px",
-                backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.15)" : colors.accentBg,
+                width: "34px",
+                height: "34px",
+                borderRadius: "6px",
+                backgroundColor: colors.accentBg,
                 color: isDarkMode ? "#2DD4BF" : colors.accent,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
-              <Icons.Rupee size={20} />
+              <Icons.Rupee size={18} />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: colors.textPrimary }}>
+              <h2 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: colors.textPrimary }}>
                 Daily Till & Cash Reconciliation
               </h2>
               <div style={{ fontSize: "12px", color: colors.textMuted }}>
@@ -118,13 +121,20 @@ export function DailyTillModal({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close daily till modal"
             style={{
               background: "transparent",
               border: "none",
               color: colors.textMuted,
               cursor: "pointer",
-              padding: "6px",
+              padding: "8px",
+              minWidth: "36px",
+              minHeight: "36px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
               borderRadius: "6px",
             }}
           >
@@ -133,7 +143,7 @@ export function DailyTillModal({
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: "20px 22px", overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "18px" }}>
+        <div style={{ padding: "18px 20px", overflowY: "auto", overscrollBehavior: "contain", flex: 1, display: "flex", flexDirection: "column", gap: "16px" }}>
           {isSubmitted ? (
             <div
               style={{

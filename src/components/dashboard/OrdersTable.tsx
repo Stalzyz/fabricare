@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { Icons } from "@/components/ui/Icons";
+import { CleanCard } from "@/components/ui/CleanCard";
 
 export interface OrderRow {
   id: string;
@@ -132,45 +133,21 @@ export function OrdersTable({
   };
 
   return (
-    <div
+    <CleanCard
       id="orders-table"
-      style={{
-        backgroundColor: colors.card,
-        borderRadius: "10px",
-        border: `1px solid ${colors.border}`,
-        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.03)",
-        overflow: "hidden",
-      }}
-    >
-      {/* ─── Controls Header: Title, Search, Filters ─── */}
-      <div
-        style={{
-          padding: "clamp(14px, 2vw, 18px)",
-          borderBottom: `1px solid ${colors.border}`,
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "12px",
-        }}
-      >
-        <div>
-          <div style={{ fontSize: "14px", fontWeight: 600, color: colors.textPrimary, letterSpacing: "-0.01em" }}>
-            Network Orders ({filteredOrders.length})
-          </div>
-          <div style={{ fontSize: "12px", color: colors.textSecondary, marginTop: "2px" }}>
-            Real-time multi-branch customer transactions and tracking chits
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+      noPadding
+      title={`Network Orders (${filteredOrders.length})`}
+      subtitle="Real-time multi-branch customer transactions and tracking chits"
+      action={
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", width: "100%" }}>
           {/* Table Search */}
-          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-            <span style={{ position: "absolute", left: "10px", color: colors.textMuted, display: "flex" }}>
+          <div style={{ position: "relative", display: "flex", alignItems: "center", flex: "1 1 160px" }}>
+            <span style={{ position: "absolute", left: "10px", color: colors.textMuted, display: "flex", pointerEvents: "none" }}>
               <Icons.Search size={14} />
             </span>
             <input
-              type="text"
+              type="search"
+              aria-label="Search orders"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -178,14 +155,15 @@ export function OrdersTable({
               }}
               placeholder="Search orders..."
               style={{
-                padding: "6px 12px 6px 30px",
-                fontSize: "12px",
+                padding: "7px 12px 7px 30px",
+                minHeight: "36px",
+                fontSize: "12.5px",
                 borderRadius: "6px",
                 border: `1px solid ${colors.border}`,
                 backgroundColor: colors.bg,
                 color: colors.textPrimary,
                 outline: "none",
-                width: "160px",
+                width: "100%",
               }}
             />
           </div>
@@ -193,15 +171,17 @@ export function OrdersTable({
           {/* Stage Filter Pills */}
           {onSelectStageFilter && (
             <div
+              role="group"
+              aria-label="Filter orders by stage"
               style={{
                 display: "flex",
                 alignItems: "center",
                 backgroundColor: colors.cardSubtle,
-                border: `1px solid ${colors.border}`,
                 borderRadius: "6px",
                 padding: "2px",
                 gap: "2px",
                 overflowX: "auto",
+                overscrollBehaviorX: "contain",
                 maxWidth: "100%",
               }}
             >
@@ -211,40 +191,48 @@ export function OrdersTable({
                 { id: "PROCESSING", label: "Processing" },
                 { id: "READY", label: "Ready" },
                 { id: "COLLECTED", label: "Collected" },
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  onClick={() => {
-                    onSelectStageFilter(pill.id);
-                    setCurrentPage(1);
-                  }}
-                  style={{
-                    background: selectedStageFilter === pill.id ? colors.card : "transparent",
-                    color: selectedStageFilter === pill.id ? colors.accent : colors.textMuted,
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "4px 8px",
-                    fontSize: "11px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                    boxShadow: selectedStageFilter === pill.id ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                  }}
-                >
-                  {pill.label}
-                </button>
-              ))}
+              ].map((pill) => {
+                const active = selectedStageFilter === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      onSelectStageFilter(pill.id);
+                      setCurrentPage(1);
+                    }}
+                    style={{
+                      background: active ? colors.card : "transparent",
+                      color: active ? colors.textPrimary : colors.textMuted,
+                      border: "none",
+                      borderRadius: "4px",
+                      padding: "5px 9px",
+                      minHeight: "32px",
+                      fontSize: "11px",
+                      fontWeight: active ? 600 : 500,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
-      </div>
+      }
+      style={{ overflow: "hidden" }}
+    >
 
       {/* ─── DESKTOP DATA TABLE (Visible >= 768px) ─── */}
-      <div className="fabricare-orders-table-desktop" style={{ width: "100%", overflowX: "auto" }}>
+      <div className="fabricare-orders-table-desktop fabricare-table-scroll">
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
           <thead>
             <tr style={{ backgroundColor: colors.cardSubtle, borderBottom: `1px solid ${colors.border}` }}>
               <th
+                scope="col"
                 onClick={() => handleSort("orderNumber")}
                 style={{
                   padding: "10px 16px",
@@ -259,17 +247,18 @@ export function OrdersTable({
                 <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>ORDER ID</span>
                   {sortField === "orderNumber" && (
-                    <span>{sortDirection === "asc" ? "▲" : "▼"}</span>
+                    <Icons.ChevronDown size={12} style={{ transform: sortDirection === "asc" ? "rotate(180deg)" : "none" }} />
                   )}
                 </div>
               </th>
-              <th style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
+              <th scope="col" style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
                 CUSTOMER
               </th>
-              <th style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
+              <th scope="col" style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
                 PICKUP POINT
               </th>
               <th
+                scope="col"
                 onClick={() => handleSort("createdAt")}
                 style={{
                   padding: "10px 16px",
@@ -284,14 +273,15 @@ export function OrdersTable({
                 <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>ORDER DATE</span>
                   {sortField === "createdAt" && (
-                    <span>{sortDirection === "asc" ? "▲" : "▼"}</span>
+                    <Icons.ChevronDown size={12} style={{ transform: sortDirection === "asc" ? "rotate(180deg)" : "none" }} />
                   )}
                 </div>
               </th>
-              <th style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
+              <th scope="col" style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
                 DELIVERY DATE
               </th>
               <th
+                scope="col"
                 onClick={() => handleSort("totalPaise")}
                 style={{
                   padding: "10px 16px",
@@ -306,14 +296,14 @@ export function OrdersTable({
                 <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>AMOUNT</span>
                   {sortField === "totalPaise" && (
-                    <span>{sortDirection === "asc" ? "▲" : "▼"}</span>
+                    <Icons.ChevronDown size={12} style={{ transform: sortDirection === "asc" ? "rotate(180deg)" : "none" }} />
                   )}
                 </div>
               </th>
-              <th style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
+              <th scope="col" style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em" }}>
                 STATUS
               </th>
-              <th style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em", textAlign: "right" }}>
+              <th scope="col" style={{ padding: "10px 16px", fontWeight: 600, fontSize: "11.5px", color: colors.textSecondary, letterSpacing: "0.02em", textAlign: "right" }}>
                 ACTIONS
               </th>
             </tr>
@@ -649,6 +639,6 @@ export function OrdersTable({
           }
         }
       `}</style>
-    </div>
+    </CleanCard>
   );
 }

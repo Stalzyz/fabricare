@@ -1532,9 +1532,9 @@ export default function InvoicesManagementPage() {
                 width: "100%",
                 maxWidth: "720px",
                 padding: "24px",
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
-                maxHeight: "92vh",
+                maxHeight: "92dvh",
                 overflowY: "auto",
+                overscrollBehavior: "contain",
               }}
             >
               {/* Modal Top Actions */}
@@ -1729,7 +1729,8 @@ export default function InvoicesManagementPage() {
                 </div>
 
                 {/* Line Items Table */}
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", marginBottom: "16px" }}>
+                <div className="fabricare-table-scroll" style={{ overflowX: "auto", marginBottom: "16px" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                   <thead>
                     <tr
                       style={{
@@ -1773,6 +1774,7 @@ export default function InvoicesManagementPage() {
                     </tr>
                   </tbody>
                 </table>
+                </div>
 
                 {/* Summary & Bank Declaration */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "20px" }}>
@@ -1896,9 +1898,9 @@ export default function InvoicesManagementPage() {
                 width: "100%",
                 maxWidth: "740px",
                 padding: "24px",
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
-                maxHeight: "92vh",
+                maxHeight: "92dvh",
                 overflowY: "auto",
+                overscrollBehavior: "contain",
               }}
             >
               <div
@@ -2074,7 +2076,8 @@ export default function InvoicesManagementPage() {
                 </div>
 
                 {/* Items */}
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", marginBottom: "16px" }}>
+                <div className="fabricare-table-scroll" style={{ overflowX: "auto", marginBottom: "16px" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                   <thead>
                     <tr
                       style={{
@@ -2121,6 +2124,7 @@ export default function InvoicesManagementPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Bank Advance Settlement Instructions */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "20px" }}>
@@ -2214,9 +2218,9 @@ export default function InvoicesManagementPage() {
                 width: "100%",
                 maxWidth: "740px",
                 padding: "24px",
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
-                maxHeight: "92vh",
+                maxHeight: "92dvh",
                 overflowY: "auto",
+                overscrollBehavior: "contain",
               }}
             >
               <div
@@ -2375,7 +2379,8 @@ export default function InvoicesManagementPage() {
                 <h4 style={{ fontSize: "13px", fontWeight: 600, color: colors.textPrimary, marginBottom: "8px" }}>
                   Contracted Rate Matrix
                 </h4>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", marginBottom: "16px" }}>
+                <div className="fabricare-table-scroll" style={{ overflowX: "auto", marginBottom: "16px" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                   <thead>
                     <tr
                       style={{
@@ -2425,6 +2430,7 @@ export default function InvoicesManagementPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Special Terms */}
                 {selectedProposal.specialTerms && (
@@ -2524,9 +2530,9 @@ export default function InvoicesManagementPage() {
                 width: "100%",
                 maxWidth: "760px",
                 padding: "24px",
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
-                maxHeight: "92vh",
+                maxHeight: "92dvh",
                 overflowY: "auto",
+                overscrollBehavior: "contain",
               }}
             >
               <div
@@ -2702,7 +2708,7 @@ export default function InvoicesManagementPage() {
                     </button>
                   </div>
 
-                  <div style={{ border: `1px solid ${colors.borderSubtle}`, borderRadius: "6px", overflow: "hidden" }}>
+                  <div style={{ border: `1px solid ${colors.borderSubtle}`, borderRadius: "6px", overflowX: "auto" }}>
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                       <thead>
                         <tr style={{ backgroundColor: isDarkMode ? "#1E293B" : "#F8FAFC", borderBottom: `1px solid ${colors.borderSubtle}` }}>
@@ -2878,9 +2884,9 @@ export default function InvoicesManagementPage() {
                 width: "100%",
                 maxWidth: "760px",
                 padding: "24px",
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
-                maxHeight: "92vh",
+                maxHeight: "92dvh",
                 overflowY: "auto",
+                overscrollBehavior: "contain",
               }}
             >
               <div

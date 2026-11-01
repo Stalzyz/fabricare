@@ -895,10 +895,9 @@ export default function AffiliatesPage() {
                 maxHeight: "90vh",
                 overflowY: "auto",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -1262,10 +1261,9 @@ export default function AffiliatesPage() {
                 width: "100%",
                 maxWidth: "460px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -1392,10 +1390,9 @@ export default function AffiliatesPage() {
                 width: "100%",
                 maxWidth: "480px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -1600,10 +1597,9 @@ export default function AffiliatesPage() {
                 width: "100%",
                 maxWidth: "500px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>

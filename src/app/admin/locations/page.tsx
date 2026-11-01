@@ -581,14 +581,14 @@ export default function LocationsManagementPage() {
             <div
               style={{
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 width: "100%",
                 maxWidth: "560px",
                 padding: "24px",
-                maxHeight: "90vh",
+                maxHeight: "90dvh",
                 overflowY: "auto",
-                boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.3)",
+                overscrollBehavior: "contain",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "18px" }}>

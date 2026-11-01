@@ -248,15 +248,14 @@ export default function MasterControlsPage() {
                   gap: "6px",
                   padding: "7px 14px",
                   borderRadius: "6px",
-                  border: "none",
+                  border: isSelected ? `1px solid ${colors.border}` : "1px solid transparent",
                   backgroundColor: isSelected ? colors.card : "transparent",
                   color: isSelected ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textSecondary,
                   fontSize: "12.5px",
                   fontWeight: 600,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
-                  boxShadow: isSelected ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                  transition: "all 0.15s ease",
+                  transition: "background-color 0.15s ease",
                 }}
               >
                 {tab.icon}
@@ -273,10 +272,9 @@ export default function MasterControlsPage() {
             <div
               style={{
                 backgroundColor: colors.card,
-                borderRadius: "10px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "20px",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -365,10 +363,9 @@ export default function MasterControlsPage() {
             <div
               style={{
                 backgroundColor: colors.card,
-                borderRadius: "10px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "20px",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
@@ -528,10 +525,9 @@ export default function MasterControlsPage() {
           <div
             style={{
               backgroundColor: colors.card,
-              borderRadius: "10px",
+              borderRadius: "8px",
               border: `1px solid ${colors.border}`,
               padding: "20px",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -638,10 +634,9 @@ export default function MasterControlsPage() {
           <div
             style={{
               backgroundColor: colors.card,
-              borderRadius: "10px",
+              borderRadius: "8px",
               border: `1px solid ${colors.border}`,
               padding: "20px",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -739,10 +734,9 @@ export default function MasterControlsPage() {
           <div
             style={{
               backgroundColor: colors.card,
-              borderRadius: "10px",
+              borderRadius: "8px",
               border: `1px solid ${colors.border}`,
               padding: "20px",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>

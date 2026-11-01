@@ -146,13 +146,12 @@ export default function ReportsPage() {
                   gap: "6px",
                   padding: "8px 14px",
                   borderRadius: "6px",
-                  border: "none",
+                  border: reportType === tab.id ? `1px solid ${colors.border}` : "1px solid transparent",
                   backgroundColor: reportType === tab.id ? colors.card : "transparent",
                   color: reportType === tab.id ? colors.accent : colors.textMuted,
                   fontWeight: reportType === tab.id ? 600 : 500,
                   fontSize: "13px",
                   cursor: "pointer",
-                  boxShadow: reportType === tab.id ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
                 }}
               >
                 {tab.icon}
@@ -306,7 +305,7 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            <div style={{ padding: "24px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+            <div style={{ padding: "24px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "20px" }}>
               <div
                 style={{
                   border: `1px solid ${colors.border}`,

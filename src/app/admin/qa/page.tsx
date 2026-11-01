@@ -387,7 +387,7 @@ export default function QADashboardPage() {
               backgroundColor: colors.card,
               border: `1px solid ${colors.borderSubtle}`,
               borderRadius: "8px",
-              overflow: "hidden",
+              overflowX: "auto",
             }}
           >
             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>

@@ -148,7 +148,7 @@ export function AppShell({
   ];
 
   const renderNavLinks = (isMobileMenu: boolean) => (
-    <div style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "16px 12px" }}>
+    <nav aria-label={isMobileMenu ? "Mobile menu" : "Primary"} style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "16px 12px" }}>
       {navSections.map((sec, sIdx) => (
         <div key={sIdx}>
           {(!collapsed || isMobileMenu) && (
@@ -177,24 +177,25 @@ export function AppShell({
                 <Link
                   key={iIdx}
                   href={item.href}
+                  aria-current={isSelected ? "page" : undefined}
+                  aria-label={collapsed && !isMobileMenu ? item.label : undefined}
                   onClick={() => {
                     if (isMobileMenu) setMobileDrawerOpen(false);
                   }}
-                  title={collapsed && !isMobileMenu ? item.label : undefined}
                   style={{
                     display: "flex",
                     alignItems: "center",
                     gap: "12px",
                     padding: collapsed && !isMobileMenu ? "9px 0" : "9px 12px",
                     justifyContent: collapsed && !isMobileMenu ? "center" : "flex-start",
-                    borderRadius: "8px",
+                    borderRadius: "6px",
                     textDecoration: "none",
                     color: isSelected ? colors.accent : colors.textSecondary,
                     backgroundColor: isSelected ? colors.accentBg : "transparent",
                     fontWeight: isSelected ? 600 : 500,
                     fontSize: "13.5px",
-                    transition: "all 0.15s ease",
-                    minHeight: "40px",
+                    transition: "background-color 0.15s ease, color 0.15s ease",
+                    minHeight: isMobileMenu ? "44px" : "40px",
                   }}
                 >
                   <span
@@ -236,7 +237,7 @@ export function AppShell({
           </div>
         </div>
       ))}
-    </div>
+    </nav>
   );
 
   return (
@@ -322,18 +323,21 @@ export function AppShell({
 
             {!collapsed && (
               <button
+                type="button"
                 onClick={() => setCollapsed(true)}
-                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
                 style={{
                   background: "transparent",
                   border: "none",
                   color: colors.textMuted,
                   cursor: "pointer",
-                  padding: "4px",
+                  padding: "6px",
+                  minWidth: "32px",
+                  minHeight: "32px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  borderRadius: "4px",
+                  borderRadius: "6px",
                 }}
               >
                 <Icons.ArrowLeft size={15} />
@@ -342,7 +346,7 @@ export function AppShell({
           </div>
 
           {/* Navigation Links */}
-          <div style={{ overflowY: "auto", maxHeight: "calc(100vh - 128px)" }}>
+          <div style={{ overflowY: "auto", overscrollBehavior: "contain", maxHeight: "calc(100dvh - 128px)" }}>
             {renderNavLinks(false)}
           </div>
         </div>
@@ -361,14 +365,17 @@ export function AppShell({
         >
           {collapsed ? (
             <button
+              type="button"
               onClick={() => setCollapsed(false)}
-              title="Expand sidebar"
+              aria-label="Expand sidebar"
               style={{
                 background: "transparent",
                 border: "none",
                 color: colors.textMuted,
                 cursor: "pointer",
-                padding: "6px",
+                padding: "8px",
+                minWidth: "36px",
+                minHeight: "36px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -674,15 +681,16 @@ export function AppShell({
 
             {/* Notifications Button */}
             <button
+              type="button"
               onClick={() => setNotificationsOpen(!notificationsOpen)}
-              title="Notifications"
               aria-label="View notifications"
+              aria-expanded={notificationsOpen}
               style={{
                 background: "transparent",
                 border: `1px solid ${colors.border}`,
-                borderRadius: "8px",
-                width: "34px",
-                height: "34px",
+                borderRadius: "6px",
+                width: "36px",
+                height: "36px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -695,8 +703,8 @@ export function AppShell({
               <span
                 style={{
                   position: "absolute",
-                  top: "6px",
-                  right: "6px",
+                  top: "7px",
+                  right: "7px",
                   width: "6px",
                   height: "6px",
                   borderRadius: "50%",
@@ -706,47 +714,47 @@ export function AppShell({
             </button>
 
             {/* Universal Light/Dark Theme Switch */}
-            <div
+            <button
+              type="button"
               onClick={toggleTheme}
-              title={`Switch to ${isDarkMode ? "Light" : "Dark"} mode`}
+              aria-label={`Switch to ${isDarkMode ? "light" : "dark"} theme`}
               style={{
                 display: "flex",
                 alignItems: "center",
                 backgroundColor: colors.cardSubtle,
                 border: `1px solid ${colors.border}`,
-                borderRadius: "20px",
-                padding: "3px",
+                borderRadius: "6px",
+                padding: "2px",
                 cursor: "pointer",
                 gap: "2px",
+                minHeight: "36px",
               }}
             >
-              <div
+              <span
                 style={{
-                  padding: "4px 7px",
-                  borderRadius: "14px",
+                  padding: "5px 7px",
+                  borderRadius: "4px",
                   backgroundColor: !isDarkMode ? colors.card : "transparent",
                   color: !isDarkMode ? colors.accent : colors.textMuted,
                   display: "flex",
                   alignItems: "center",
-                  boxShadow: !isDarkMode ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
                 }}
               >
                 <Icons.Sun size={13} />
-              </div>
-              <div
+              </span>
+              <span
                 style={{
-                  padding: "4px 7px",
-                  borderRadius: "14px",
+                  padding: "5px 7px",
+                  borderRadius: "4px",
                   backgroundColor: isDarkMode ? colors.card : "transparent",
                   color: isDarkMode ? colors.accent : colors.textMuted,
                   display: "flex",
                   alignItems: "center",
-                  boxShadow: isDarkMode ? "0 1px 2px rgba(0,0,0,0.3)" : "none",
                 }}
               >
                 <Icons.Moon size={13} />
-              </div>
-            </div>
+              </span>
+            </button>
 
             {/* User Profile Chip */}
             <div
@@ -755,9 +763,8 @@ export function AppShell({
                 alignItems: "center",
                 gap: "8px",
                 padding: "4px 8px 4px 4px",
-                borderRadius: "8px",
-                border: `1px solid ${colors.border}`,
-                backgroundColor: colors.card,
+                borderRadius: "6px",
+                backgroundColor: colors.cardSubtle,
               }}
             >
               <div
@@ -888,7 +895,7 @@ export function AppShell({
       {/* ─── MOBILE BOTTOM APP DOCK (NATIVE APP FEEL) ─── */}
       <nav
         className="fabricare-mobile-dock"
-        aria-label="Mobile Navigation Dock"
+        aria-label="Mobile dock"
         style={{
           position: "fixed",
           bottom: 0,
@@ -907,6 +914,7 @@ export function AppShell({
         {/* Tab 1: Dashboard */}
         <Link
           href="/admin"
+          aria-current={pathname === "/admin" ? "page" : undefined}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -929,6 +937,7 @@ export function AppShell({
         {/* Tab 2: POS */}
         <Link
           href="/pos"
+          aria-current={(pathname?.startsWith("/pos") || pathname?.startsWith("/pickup-point")) ? "page" : undefined}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -950,10 +959,12 @@ export function AppShell({
 
         {/* Tab 3: Center Direct Intake Action */}
         <button
+          type="button"
           onClick={() => {
             if (onNewOrderClick) onNewOrderClick();
             else window.location.href = "/pos";
           }}
+          aria-label="Intake new order"
           style={{
             height: "36px",
             padding: "0 12px",
@@ -971,7 +982,6 @@ export function AppShell({
             flexShrink: 0,
             minHeight: "44px",
           }}
-          title="New Order"
         >
           <Icons.Plus size={16} />
           <span>Intake</span>
@@ -980,6 +990,7 @@ export function AppShell({
         {/* Tab 4: Orders */}
         <Link
           href="/admin/orders"
+          aria-current={(pathname?.startsWith("/admin/orders") || pathname?.startsWith("/admin/customers")) ? "page" : undefined}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -1001,7 +1012,10 @@ export function AppShell({
 
         {/* Tab 5: More Hubs Drawer */}
         <button
+          type="button"
           onClick={() => setMobileDrawerOpen(true)}
+          aria-label="Open all operational hubs"
+          aria-expanded={mobileDrawerOpen}
           style={{
             display: "flex",
             flexDirection: "column",

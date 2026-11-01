@@ -56,14 +56,16 @@ export function OrderDetailDrawer({ order, onClose }: OrderDetailDrawerProps) {
 
       {/* Drawer */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Order ${order.orderNumber} details`}
         style={{
           position: "relative",
           width: "100%",
           maxWidth: "520px",
-          height: "100%",
+          height: "100dvh",
           backgroundColor: colors.card,
           borderLeft: `1px solid ${colors.border}`,
-          boxShadow: "-4px 0 24px rgba(0, 0, 0, 0.1)",
           display: "flex",
           flexDirection: "column",
           zIndex: 10000,
@@ -105,13 +107,21 @@ export function OrderDetailDrawer({ order, onClose }: OrderDetailDrawerProps) {
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close order details"
             style={{
               background: "transparent",
               border: "none",
               color: colors.textMuted,
               cursor: "pointer",
-              padding: "6px",
+              padding: "8px",
+              minWidth: "36px",
+              minHeight: "36px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "6px",
             }}
           >
             <Icons.Close size={18} />
@@ -123,6 +133,7 @@ export function OrderDetailDrawer({ order, onClose }: OrderDetailDrawerProps) {
           style={{
             flex: 1,
             overflowY: "auto",
+            overscrollBehavior: "contain",
             padding: "20px",
             display: "flex",
             flexDirection: "column",

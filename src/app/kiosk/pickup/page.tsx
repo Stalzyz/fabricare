@@ -207,10 +207,10 @@ export default function HomePickupKioskPage() {
         </div>
 
         {/* Minimal Light / Dark Switch */}
-        <div
+        <button
+          type="button"
           onClick={toggleTheme}
-          role="button"
-          tabIndex={0}
+          aria-label={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
           title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
           style={{
             display: "flex",
@@ -218,10 +218,12 @@ export default function HomePickupKioskPage() {
             gap: "6px",
             backgroundColor: colors.cardSubtle,
             border: `1px solid ${colors.border}`,
-            borderRadius: "20px",
-            padding: "4px 8px 4px 5px",
+            borderRadius: "8px",
+            padding: "5px 10px 5px 6px",
+            minHeight: "36px",
             cursor: "pointer",
             userSelect: "none",
+            fontFamily: "inherit",
           }}
         >
           <span
@@ -231,11 +233,10 @@ export default function HomePickupKioskPage() {
               justifyContent: "center",
               width: "24px",
               height: "24px",
-              borderRadius: "50%",
+              borderRadius: "6px",
               backgroundColor: !isDarkMode ? colors.card : "transparent",
               color: !isDarkMode ? colors.accent : colors.textMuted,
-              boxShadow: !isDarkMode ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
-              transition: "all 0.2s ease",
+              transition: "background-color 0.15s ease",
             }}
           >
             <Icons.Sun />
@@ -247,11 +248,10 @@ export default function HomePickupKioskPage() {
               justifyContent: "center",
               width: "24px",
               height: "24px",
-              borderRadius: "50%",
+              borderRadius: "6px",
               backgroundColor: isDarkMode ? colors.border : "transparent",
               color: isDarkMode ? "#facc15" : colors.textMuted,
-              boxShadow: isDarkMode ? "0 1px 3px rgba(0,0,0,0.2)" : "none",
-              transition: "all 0.2s ease",
+              transition: "background-color 0.15s ease",
             }}
           >
             <Icons.Moon />
@@ -268,7 +268,7 @@ export default function HomePickupKioskPage() {
           >
             {isDarkMode ? "Dark" : "Light"}
           </span>
-        </div>
+        </button>
       </header>
 
       {/* ─── Body ─── */}
@@ -305,7 +305,7 @@ export default function HomePickupKioskPage() {
               <h2 style={{ fontSize: "15px", fontWeight: "600", color: colors.textPrimary, margin: "0 0 16px" }}>
                 1. Contact Details
               </h2>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "16px" }}>
                 <div>
                   <label style={{ display: "block", fontSize: "12px", fontWeight: "500", color: colors.textMuted, marginBottom: "6px" }}>
                     Full Name *
@@ -421,7 +421,7 @@ export default function HomePickupKioskPage() {
               <h2 style={{ fontSize: "15px", fontWeight: "600", color: colors.textPrimary, margin: "0 0 16px" }}>
                 3. Date & Time Window
               </h2>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "16px" }}>
                 <div>
                   <label style={{ display: "block", fontSize: "12px", fontWeight: "500", color: colors.textMuted, marginBottom: "6px" }}>
                     Pickup Date
@@ -526,7 +526,7 @@ export default function HomePickupKioskPage() {
             </div>
 
             {/* Section 5: Promo Code & Notes */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "32px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "16px", marginBottom: "32px" }}>
               <div>
                 <label style={{ display: "block", fontSize: "12px", fontWeight: "500", color: colors.textMuted, marginBottom: "6px" }}>
                   Promo Code (Optional)

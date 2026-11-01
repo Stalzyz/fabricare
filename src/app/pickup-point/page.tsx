@@ -308,7 +308,7 @@ export default function PickupPointDashboard() {
         </div>
 
         {/* ─── Main Two Column Grid ─── */}
-        <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: "24px", alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px", alignItems: "start" }}>
           {/* ─── LEFT COLUMN: Ready for Customer Collection ─── */}
           <div>
             <div
@@ -810,13 +810,17 @@ export default function PickupPointDashboard() {
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Verify Customer Handover"
             style={{
               backgroundColor: colors.card,
-              borderRadius: "12px",
+              borderRadius: "8px",
               border: `1px solid ${colors.border}`,
               padding: "24px",
-              width: "440px",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              width: "100%",
+              maxWidth: "440px",
+              margin: "16px",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -827,8 +831,10 @@ export default function PickupPointDashboard() {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close modal"
                 onClick={() => setHandoverModalOrder(null)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: colors.textMuted }}
+                style={{ background: "none", border: "none", cursor: "pointer", color: colors.textMuted, minWidth: "36px", minHeight: "36px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
               >
                 <Icons.Close size={18} />
               </button>

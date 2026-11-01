@@ -620,7 +620,7 @@ export default function MarketingSalesPage() {
               backgroundColor: colors.card,
               border: `1px solid ${colors.borderSubtle}`,
               borderRadius: "8px",
-              overflow: "hidden",
+              overflowX: "auto",
             }}
           >
             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
@@ -772,7 +772,6 @@ export default function MarketingSalesPage() {
                 width: "100%",
                 maxWidth: "520px",
                 padding: "24px",
-                boxShadow: "0 10px 25px rgba(0, 0, 0, 0.1)",
               }}
             >
               <div
@@ -1175,7 +1174,6 @@ export default function MarketingSalesPage() {
                 width: "100%",
                 maxWidth: "460px",
                 padding: "24px",
-                boxShadow: "0 10px 25px rgba(0, 0, 0, 0.1)",
               }}
             >
               <div

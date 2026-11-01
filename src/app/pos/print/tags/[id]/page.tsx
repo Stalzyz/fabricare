@@ -135,7 +135,6 @@ export default function GarmentTagsPrintPage({ params }: { params: { id: string 
               fontSize: 10,
               lineHeight: 1.25,
               border: "1px dashed #94a3b8",
-              boxShadow: "0 1px 4px rgba(0,0,0,0.1)",
               boxSizing: "border-box",
             }}
           >

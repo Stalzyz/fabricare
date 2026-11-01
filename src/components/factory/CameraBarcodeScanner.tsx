@@ -329,7 +329,6 @@ export function CameraBarcodeScanner({
               height: "140px",
               border: "2px solid #22C55E",
               borderRadius: "8px",
-              boxShadow: "0 0 16px rgba(34, 197, 94, 0.4)",
               pointerEvents: "none",
               display: "flex",
               flexDirection: "column",
@@ -347,7 +346,6 @@ export function CameraBarcodeScanner({
               style={{
                 height: "2px",
                 backgroundColor: "#22C55E",
-                boxShadow: "0 0 8px #22C55E",
                 animation: "pulse 1.5s infinite",
               }}
             />

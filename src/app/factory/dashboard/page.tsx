@@ -266,7 +266,7 @@ export default function FactoryDashboardPage() {
             </Link>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "14px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: "14px" }}>
             {[
               { key: "RECEIVED", label: "1. Arrived at Plant", count: stages.RECEIVED, color: "#3B82F6", desc: "Sorting & Spotting" },
               { key: "IN_PROCESSING", label: "2. In Processing", count: stages.IN_PROCESSING, color: colors.accent, desc: "Wash, Dry Clean & Press" },
@@ -313,7 +313,7 @@ export default function FactoryDashboardPage() {
         </div>
 
         {/* ─── Machine Bay Telemetry & Dispatch Staging Grid ─── */}
-        <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: "24px", alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px", alignItems: "start" }}>
           {/* ─── LEFT: Machine Bays & Live Equipment Telemetry ─── */}
           <div>
             <div

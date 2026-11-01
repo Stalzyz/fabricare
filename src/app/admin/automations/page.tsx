@@ -849,8 +849,8 @@ export default function AutomationsPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "320px 1fr",
-                gap: "24px",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+                gap: "20px",
                 alignItems: "start",
               }}
             >
@@ -1085,7 +1085,7 @@ export default function AutomationsPage() {
                     style={{
                       display: "grid",
                       gridTemplateColumns:
-                        htmlViewMode === "split" ? "1fr 1fr" : htmlViewMode === "code" ? "1fr" : "1fr",
+                        htmlViewMode === "split" ? "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" : "1fr",
                       gap: "16px",
                     }}
                   >
@@ -1173,8 +1173,8 @@ export default function AutomationsPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "320px 1fr",
-              gap: "24px",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+              gap: "20px",
               alignItems: "start",
             }}
           >
@@ -1245,7 +1245,7 @@ export default function AutomationsPage() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 340px",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
                   gap: "20px",
                 }}
               >
@@ -1424,9 +1424,9 @@ export default function AutomationsPage() {
                       width: "100%",
                       maxWidth: "280px",
                       backgroundColor: isDarkMode ? "#005C4B" : "#FFFFFF",
-                      borderRadius: "10px",
+                      borderRadius: "8px",
+                      border: `1px solid ${colors.border}`,
                       padding: "12px 14px",
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.15)",
                       position: "relative",
                     }}
                   >
@@ -1477,11 +1477,16 @@ export default function AutomationsPage() {
                       style={{
                         fontSize: "9px",
                         color: isDarkMode ? "#8696A0" : "#667781",
-                        textAlign: "right",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "flex-end",
+                        gap: "4px",
                         marginTop: "4px",
                       }}
                     >
-                      08:35 PM &bull; ✓✓
+                      <span>08:35 PM</span>
+                      <span>&bull;</span>
+                      <Icons.Check size={12} />
                     </div>
 
                     {/* Quick Reply Buttons */}

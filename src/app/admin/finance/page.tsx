@@ -152,7 +152,7 @@ export default function FinanceDashboardPage() {
         )}
 
         {/* 4 Metric Summary Cards (Flat, no gradients) */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "16px", marginBottom: "28px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px", marginBottom: "28px" }}>
           <div
             style={{
               backgroundColor: colors.card,
@@ -346,7 +346,7 @@ export default function FinanceDashboardPage() {
                 All inter-branch revenue accounts are currently fully settled.
               </div>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "16px" }}>
                 {settlementData.settlementMatrix.map((pair: any, idx: number) => (
                   <div
                     key={idx}
@@ -382,6 +382,7 @@ export default function FinanceDashboardPage() {
                         ₹{(pair.grossOwedPaise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </div>
                       <button
+                        type="button"
                         onClick={() => handleClearSettlement(pair.debtorLocation.id, pair.creditorLocation.id)}
                         style={{
                           backgroundColor: colors.accent,
@@ -389,6 +390,7 @@ export default function FinanceDashboardPage() {
                           border: "none",
                           borderRadius: "6px",
                           padding: "6px 12px",
+                          minHeight: "36px",
                           fontSize: "12px",
                           fontWeight: "500",
                           cursor: "pointer",
@@ -434,18 +436,18 @@ export default function FinanceDashboardPage() {
               </span>
             </div>
 
-            <div style={{ overflowX: "auto" }}>
+            <div className="fabricare-table-scroll" style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${colors.border}`, color: colors.textMuted }}>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>Invoice #</th>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>Date</th>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>Store</th>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>Customer</th>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>Taxable (₹)</th>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>CGST (₹)</th>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>SGST (₹)</th>
-                    <th style={{ padding: "10px 8px", fontWeight: "500" }}>Total (₹)</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>Invoice #</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>Date</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>Store</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>Customer</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>Taxable (₹)</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>CGST (₹)</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>SGST (₹)</th>
+                    <th scope="col" style={{ padding: "10px 8px", fontWeight: "500" }}>Total (₹)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -486,7 +488,7 @@ export default function FinanceDashboardPage() {
             }}
           >
             <h3 style={{ margin: "0 0 16px", fontSize: "16px", fontWeight: "600" }}>Payment Channel Velocity</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px" }}>
               {revenueData?.byMethod?.map((m: any, idx: number) => (
                 <div
                   key={idx}

@@ -130,7 +130,7 @@ export default function ReceiptPrintPage({ params }: { params: { id: string } })
           fontFamily: "'Courier New', Courier, monospace",
           fontSize: 12,
           lineHeight: 1.35,
-          boxShadow: "0 2px 10px rgba(0,0,0,0.15)",
+          border: "1px solid #cbd5e1",
         }}
       >
         {/* Header */}

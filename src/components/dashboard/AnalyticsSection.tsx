@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useTheme } from "@/lib/theme/ThemeContext";
-import { Icons } from "@/components/ui/Icons";
+import { CleanCard } from "@/components/ui/CleanCard";
 
 interface TrendDay {
   date: string;
@@ -57,15 +57,12 @@ export function AnalyticsSection({
   ];
 
   const safeTotal = totalOrders || 1;
-
-  // Chart coordinate calculations
   const maxRevenue = Math.max(...trendDays.map((d) => d.revenuePaise), 100000);
-  const maxOrders = Math.max(...trendDays.map((d) => d.orders), 5);
 
   const chartWidth = 560;
   const chartHeight = 160;
-  const paddingX = 30;
-  const paddingY = 24;
+  const paddingX = 24;
+  const paddingY = 22;
 
   const points = trendDays.map((d, idx) => {
     const x = paddingX + (idx / Math.max(1, trendDays.length - 1)) * (chartWidth - paddingX * 2);
@@ -73,93 +70,85 @@ export function AnalyticsSection({
     return { x, y, ...d };
   });
 
-  const pathD = points.length > 0
-    ? `M ${points[0].x} ${points[0].y} ` + points.slice(1).map((p) => `L ${p.x} ${p.y}`).join(" ")
-    : "";
+  const pathD =
+    points.length > 0
+      ? `M ${points[0].x} ${points[0].y} ` + points.slice(1).map((p) => `L ${p.x} ${p.y}`).join(" ")
+      : "";
 
-  const areaD = points.length > 0
-    ? `${pathD} L ${points[points.length - 1].x} ${chartHeight - paddingY} L ${points[0].x} ${chartHeight - paddingY} Z`
-    : "";
+  const areaD =
+    points.length > 0
+      ? `${pathD} L ${points[points.length - 1].x} ${chartHeight - paddingY} L ${points[0].x} ${chartHeight - paddingY} Z`
+      : "";
+
+  const dateFilterAction = (
+    <div
+      role="group"
+      aria-label="Date range filter"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        backgroundColor: colors.cardSubtle,
+        borderRadius: "6px",
+        padding: "2px",
+        gap: "2px",
+      }}
+    >
+      {[
+        { id: "today", label: "Today" },
+        { id: "7d", label: "7D" },
+        { id: "30d", label: "30D" },
+        { id: "all", label: "All" },
+      ].map((btn) => {
+        const active = dateRange === btn.id;
+        return (
+          <button
+            key={btn.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onDateRangeChange(btn.id)}
+            style={{
+              background: active ? colors.card : "transparent",
+              color: active ? colors.textPrimary : colors.textMuted,
+              border: "none",
+              borderRadius: "4px",
+              padding: "5px 9px",
+              minHeight: "28px",
+              fontSize: "11px",
+              fontWeight: active ? 600 : 500,
+              cursor: "pointer",
+              transition: "background-color 0.15s ease, color 0.15s ease",
+            }}
+          >
+            {btn.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))",
-        gap: "16px",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))",
+        gap: "14px",
       }}
     >
       {/* ─── 1. ORDERS & REVENUE TREND CHART ─── */}
-      <div
-        style={{
-          backgroundColor: colors.card,
-          borderRadius: "10px",
-          border: `1px solid ${colors.border}`,
-          padding: "clamp(16px, 2.5vw, 20px)",
-          boxShadow: "0 1px 2px rgba(0, 0, 0, 0.03)",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-        }}
+      <CleanCard
+        title="Orders & Revenue Velocity"
+        subtitle="Daily intake volume and settled receipts"
+        action={dateFilterAction}
+        style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", marginBottom: "12px" }}>
-          <div>
-            <div style={{ fontSize: "14px", fontWeight: 600, color: colors.textPrimary, letterSpacing: "-0.01em" }}>
-              Orders & Revenue Velocity
-            </div>
-            <div style={{ fontSize: "12px", color: colors.textSecondary, marginTop: "2px" }}>
-              Daily intake volume and settled receipts
-            </div>
-          </div>
-
-          {/* Date range filter buttons */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              backgroundColor: colors.cardSubtle,
-              border: `1px solid ${colors.border}`,
-              borderRadius: "6px",
-              padding: "2px",
-              gap: "2px",
-            }}
-          >
-            {[
-              { id: "today", label: "Today" },
-              { id: "7d", label: "7D" },
-              { id: "30d", label: "30D" },
-              { id: "all", label: "All" },
-            ].map((btn) => (
-              <button
-                key={btn.id}
-                onClick={() => onDateRangeChange(btn.id)}
-                style={{
-                  background: dateRange === btn.id ? colors.card : "transparent",
-                  color: dateRange === btn.id ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textMuted,
-                  border: "none",
-                  borderRadius: "4px",
-                  padding: "4px 8px",
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                  boxShadow: dateRange === btn.id ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                }}
-              >
-                {btn.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* SVG Compact Chart */}
-        <div style={{ position: "relative", width: "100%", height: "180px" }}>
+        <div style={{ position: "relative", width: "100%", height: "172px" }}>
           <svg
+            role="img"
+            aria-label="Daily orders and revenue trend chart"
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-            style={{ width: "100%", height: "100%", overflow: "visible" }}
+            style={{ width: "100%", height: "100%", overflow: "visible", display: "block" }}
             preserveAspectRatio="none"
           >
-            {/* Subtle horizontal grid lines */}
             {[0.25, 0.5, 0.75].map((pct, i) => {
               const y = chartHeight - paddingY - pct * (chartHeight - paddingY * 2);
               return (
@@ -176,27 +165,24 @@ export function AnalyticsSection({
               );
             })}
 
-            {/* Area Fill */}
             {areaD && (
               <path
                 d={areaD}
-                fill={isDarkMode ? "rgba(45, 212, 191, 0.08)" : "rgba(23, 61, 50, 0.06)"}
+                fill={isDarkMode ? "rgba(45, 212, 191, 0.07)" : "rgba(23, 61, 50, 0.05)"}
               />
             )}
 
-            {/* Stroke Trendline */}
             {pathD && (
               <path
                 d={pathD}
                 fill="none"
                 stroke={isDarkMode ? "#2DD4BF" : colors.accent}
-                strokeWidth="2"
+                strokeWidth="1.75"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             )}
 
-            {/* Data points and hover hot zones */}
             {points.map((p, idx) => {
               const isHovered = hoveredIdx === idx;
               return (
@@ -204,11 +190,10 @@ export function AnalyticsSection({
                   <circle
                     cx={p.x}
                     cy={p.y}
-                    r={isHovered ? 5 : 3.5}
+                    r={isHovered ? 4.5 : 3}
                     fill={colors.card}
                     stroke={isDarkMode ? "#2DD4BF" : colors.accent}
-                    strokeWidth="2"
-                    style={{ transition: "all 0.15s ease" }}
+                    strokeWidth="1.75"
                   />
                   <rect
                     x={p.x - 18}
@@ -225,7 +210,6 @@ export function AnalyticsSection({
             })}
           </svg>
 
-          {/* Interactive Tooltip */}
           {hoveredIdx !== null && points[hoveredIdx] && (
             <div
               style={{
@@ -233,27 +217,26 @@ export function AnalyticsSection({
                 left: `${(points[hoveredIdx].x / chartWidth) * 100}%`,
                 top: `${(points[hoveredIdx].y / chartHeight) * 100}%`,
                 transform: "translate(-50%, -125%)",
-                backgroundColor: isDarkMode ? "#1A2521" : "#0F172A",
-                color: "#FFFFFF",
+                backgroundColor: colors.card,
+                color: colors.textPrimary,
+                border: `1px solid ${colors.border}`,
                 padding: "6px 10px",
                 borderRadius: "6px",
                 fontSize: "11px",
-                lineHeight: "1.3",
+                lineHeight: 1.35,
                 pointerEvents: "none",
                 whiteSpace: "nowrap",
                 zIndex: 20,
-                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
               }}
             >
               <div style={{ fontWeight: 600 }}>{points[hoveredIdx].label}</div>
-              <div style={{ color: "#94A3B8", marginTop: "2px" }}>
+              <div style={{ color: colors.textSecondary, marginTop: "2px" }}>
                 {points[hoveredIdx].orders} orders • {formatRupees(points[hoveredIdx].revenuePaise)}
               </div>
             </div>
           )}
         </div>
 
-        {/* X Axis Labels */}
         <div
           style={{
             display: "flex",
@@ -261,7 +244,7 @@ export function AnalyticsSection({
             marginTop: "6px",
             fontSize: "11px",
             color: colors.textMuted,
-            padding: "0 10px",
+            padding: "0 6px",
           }}
         >
           {trendDays.length > 0 && (
@@ -272,40 +255,24 @@ export function AnalyticsSection({
             </>
           )}
         </div>
-      </div>
+      </CleanCard>
 
       {/* ─── 2. ORDER STATUS DISTRIBUTION ─── */}
-      <div
-        style={{
-          backgroundColor: colors.card,
-          borderRadius: "10px",
-          border: `1px solid ${colors.border}`,
-          padding: "clamp(16px, 2.5vw, 20px)",
-          boxShadow: "0 1px 2px rgba(0, 0, 0, 0.03)",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-        }}
+      <CleanCard
+        title="Operational Pipeline Distribution"
+        subtitle="Current stage allocation across active network tickets"
+        style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}
       >
-        <div>
-          <div style={{ fontSize: "14px", fontWeight: 600, color: colors.textPrimary, letterSpacing: "-0.01em" }}>
-            Operational Pipeline Distribution
-          </div>
-          <div style={{ fontSize: "12px", color: colors.textSecondary, marginTop: "2px" }}>
-            Current stage allocation across active network tickets
-          </div>
-        </div>
-
-        {/* Progress Bar Segmented Ribbon */}
-        <div style={{ margin: "20px 0 16px 0" }}>
+        <div style={{ margin: "6px 0 16px 0" }}>
           <div
             style={{
-              height: "12px",
+              height: "8px",
               width: "100%",
-              borderRadius: "6px",
+              borderRadius: "4px",
               backgroundColor: colors.cardSubtle,
               overflow: "hidden",
               display: "flex",
+              gap: "2px",
             }}
           >
             {stageGroups.map((g, idx) => {
@@ -319,7 +286,7 @@ export function AnalyticsSection({
                     width: `${widthPct}%`,
                     height: "100%",
                     backgroundColor: g.color,
-                    transition: "width 0.3s ease",
+                    transition: "width 0.25s ease",
                   }}
                 />
               );
@@ -327,8 +294,7 @@ export function AnalyticsSection({
           </div>
         </div>
 
-        {/* Segmented breakdown list with counts and percentages */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           {stageGroups.map((g, idx) => {
             const pct = Math.round((g.count / safeTotal) * 100);
             return (
@@ -339,14 +305,15 @@ export function AnalyticsSection({
                   alignItems: "center",
                   justifyContent: "space-between",
                   fontSize: "12.5px",
+                  padding: "4px 0",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <span
                     style={{
-                      width: "8px",
-                      height: "8px",
-                      borderRadius: "50%",
+                      width: "7px",
+                      height: "7px",
+                      borderRadius: "2px",
                       backgroundColor: g.color,
                       flexShrink: 0,
                     }}
@@ -354,8 +321,8 @@ export function AnalyticsSection({
                   <span style={{ color: colors.textSecondary, fontWeight: 500 }}>{g.label}</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span style={{ fontWeight: 600, color: colors.textPrimary }}>{g.count}</span>
-                  <span style={{ color: colors.textMuted, fontSize: "11px", minWidth: "30px", textAlign: "right" }}>
+                  <span style={{ fontWeight: 600, color: colors.textPrimary, fontVariantNumeric: "tabular-nums" }}>{g.count}</span>
+                  <span style={{ color: colors.textMuted, fontSize: "11px", minWidth: "32px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
                     {pct}%
                   </span>
                 </div>
@@ -363,7 +330,7 @@ export function AnalyticsSection({
             );
           })}
         </div>
-      </div>
+      </CleanCard>
     </div>
   );
 }

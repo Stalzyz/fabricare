@@ -446,10 +446,10 @@ export default function StoreKioskPage() {
           )}
 
           {/* Minimal Light / Dark Switch */}
-          <div
+          <button
+            type="button"
             onClick={toggleTheme}
-            role="button"
-            tabIndex={0}
+            aria-label={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
             title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
             style={{
               display: "flex",
@@ -457,10 +457,12 @@ export default function StoreKioskPage() {
               gap: "6px",
               backgroundColor: colors.cardSubtle,
               border: `1px solid ${colors.border}`,
-              borderRadius: "20px",
-              padding: "4px 8px 4px 5px",
+              borderRadius: "8px",
+              padding: "5px 10px 5px 6px",
+              minHeight: "36px",
               cursor: "pointer",
               userSelect: "none",
+              fontFamily: "inherit",
             }}
           >
             <span
@@ -470,11 +472,10 @@ export default function StoreKioskPage() {
                 justifyContent: "center",
                 width: "24px",
                 height: "24px",
-                borderRadius: "50%",
+                borderRadius: "6px",
                 backgroundColor: !isDarkMode ? colors.card : "transparent",
                 color: !isDarkMode ? colors.accent : colors.textMuted,
-                boxShadow: !isDarkMode ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
-                transition: "all 0.2s ease",
+                transition: "background-color 0.15s ease",
               }}
             >
               <Icons.Sun />
@@ -486,11 +487,10 @@ export default function StoreKioskPage() {
                 justifyContent: "center",
                 width: "24px",
                 height: "24px",
-                borderRadius: "50%",
+                borderRadius: "6px",
                 backgroundColor: isDarkMode ? colors.border : "transparent",
                 color: isDarkMode ? "#facc15" : colors.textMuted,
-                boxShadow: isDarkMode ? "0 1px 3px rgba(0,0,0,0.2)" : "none",
-                transition: "all 0.2s ease",
+                transition: "background-color 0.15s ease",
               }}
             >
               <Icons.Moon />
@@ -507,7 +507,7 @@ export default function StoreKioskPage() {
             >
               {isDarkMode ? "Dark" : "Light"}
             </span>
-          </div>
+          </button>
 
           {mode !== "HOME" && (
             <button
@@ -544,28 +544,31 @@ export default function StoreKioskPage() {
               </p>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "24px" }}>
               {/* Card 1: Quick Drop-Off */}
-              <div
+              <button
+                type="button"
                 onClick={() => setMode("DROP_OFF")}
                 style={{
                   backgroundColor: colors.card,
                   border: `1px solid ${colors.border}`,
-                  borderRadius: "12px",
-                  padding: "40px 32px",
+                  borderRadius: "8px",
+                  padding: "36px 28px",
                   cursor: "pointer",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   textAlign: "center",
-                  transition: "border-color 0.2s, transform 0.15s ease",
+                  color: colors.textPrimary,
+                  fontFamily: "inherit",
+                  transition: "border-color 0.15s ease",
                 }}
               >
                 <div
                   style={{
                     width: "64px",
                     height: "64px",
-                    borderRadius: "12px",
+                    borderRadius: "8px",
                     backgroundColor: colors.accentBg,
                     color: colors.accent,
                     display: "flex",
@@ -587,6 +590,7 @@ export default function StoreKioskPage() {
                     backgroundColor: colors.accent,
                     color: "#ffffff",
                     padding: "10px 24px",
+                    minHeight: "44px",
                     borderRadius: "8px",
                     fontSize: "14px",
                     fontWeight: "500",
@@ -598,29 +602,32 @@ export default function StoreKioskPage() {
                   <span>Start Drop-Off</span>
                   <Icons.ArrowRight />
                 </div>
-              </div>
+              </button>
 
               {/* Card 2: Express Pickup */}
-              <div
+              <button
+                type="button"
                 onClick={() => setMode("PICKUP")}
                 style={{
                   backgroundColor: colors.card,
                   border: `1px solid ${colors.border}`,
-                  borderRadius: "12px",
-                  padding: "40px 32px",
+                  borderRadius: "8px",
+                  padding: "36px 28px",
                   cursor: "pointer",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   textAlign: "center",
-                  transition: "border-color 0.2s, transform 0.15s ease",
+                  color: colors.textPrimary,
+                  fontFamily: "inherit",
+                  transition: "border-color 0.15s ease",
                 }}
               >
                 <div
                   style={{
                     width: "64px",
                     height: "64px",
-                    borderRadius: "12px",
+                    borderRadius: "8px",
                     backgroundColor: isDarkMode ? "rgba(16, 185, 129, 0.1)" : "#f0fdf4",
                     color: isDarkMode ? "#34d399" : "#16a34a",
                     display: "flex",
@@ -642,6 +649,7 @@ export default function StoreKioskPage() {
                     backgroundColor: isDarkMode ? "#10b981" : "#16a34a",
                     color: "#ffffff",
                     padding: "10px 24px",
+                    minHeight: "44px",
                     borderRadius: "8px",
                     fontSize: "14px",
                     fontWeight: "500",
@@ -653,7 +661,7 @@ export default function StoreKioskPage() {
                   <span>Collect Clothes</span>
                   <Icons.ArrowRight />
                 </div>
-              </div>
+              </button>
             </div>
           </div>
         )}
@@ -662,12 +670,12 @@ export default function StoreKioskPage() {
         {mode === "DROP_OFF" && (
           <div>
             {!createdOrder ? (
-              <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "24px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "24px" }}>
                 {/* Left Form: Mobile & Garment Selection */}
                 <div
                   style={{
                     backgroundColor: colors.card,
-                    borderRadius: "12px",
+                    borderRadius: "8px",
                     padding: "28px",
                     border: `1px solid ${colors.border}`,
                   }}
@@ -676,7 +684,7 @@ export default function StoreKioskPage() {
                     1. Enter Mobile & Select Garments
                   </h3>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px", marginBottom: "20px" }}>
                     <div>
                       <label style={{ display: "block", fontSize: "12px", fontWeight: "500", color: colors.textMuted, marginBottom: "6px" }}>
                         WhatsApp Mobile Number *
@@ -733,7 +741,7 @@ export default function StoreKioskPage() {
                     Garment Types & Counts
                   </h4>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "12px" }}>
                     {GARMENT_PRESETS.map((p) => {
                       const count = garmentsCount[p.key] || 0;
                       const IconComp = (Icons.Garments as any)[p.key] || Icons.Store;

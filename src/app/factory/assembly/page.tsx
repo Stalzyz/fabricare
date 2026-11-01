@@ -284,7 +284,7 @@ export default function OrderAssemblyPage() {
         )}
 
         {/* Main 2-Column Split: Rack Bins vs Order Inspector */}
-        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "20px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px" }}>
           {/* Left Column: Active Rack Bins */}
           <div>
             <div style={{ fontSize: "13px", fontWeight: 700, color: colors.textMuted, marginBottom: "12px" }}>
@@ -599,14 +599,16 @@ export default function OrderAssemblyPage() {
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Master Dispatch Hanger Seal"
               style={{
                 width: "100%",
                 maxWidth: "460px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -614,8 +616,10 @@ export default function OrderAssemblyPage() {
                   Master Dispatch Hanger Seal
                 </h3>
                 <button
+                  type="button"
+                  aria-label="Close modal"
                   onClick={() => setSealModalOrder(null)}
-                  style={{ background: "none", border: "none", cursor: "pointer", color: colors.textMuted }}
+                  style={{ background: "none", border: "none", cursor: "pointer", color: colors.textMuted, minWidth: "36px", minHeight: "36px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                 >
                   <Icons.Close size={18} />
                 </button>

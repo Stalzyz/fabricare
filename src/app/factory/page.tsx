@@ -450,7 +450,7 @@ export default function FactoryPage() {
 
         {/* TAB 1: SCAN STATION */}
         {tab === "scan" && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 20 }}>
             {/* Left: Scanner input */}
             <div
               style={{
@@ -782,7 +782,7 @@ export default function FactoryPage() {
                   zIndex: 999,
                 }}
               >
-                <div style={{ background: colors.card, padding: 24, borderRadius: 10, maxWidth: 460, width: "100%", border: `1px solid ${colors.border}` }}>
+                <div role="dialog" aria-modal="true" aria-label="Flag Garment for Rework" style={{ background: colors.card, padding: 24, borderRadius: 8, maxWidth: 460, width: "100%", border: `1px solid ${colors.border}` }}>
                   <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 600, color: colors.danger }}>Flag Garment for Rework</h3>
                   <p style={{ fontSize: 13, color: colors.textSecondary }}>
                     Tag: <strong>{qcGarment.tagCode}</strong> ({qcGarment.garmentType})
@@ -830,7 +830,7 @@ export default function FactoryPage() {
 
         {/* TAB 3: OVERVIEW & DISPATCH STAGING */}
         {tab === "overview" && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 20 }}>
             {/* Left: Dispatch Staging Groups */}
             <div style={{ background: colors.card, padding: 24, borderRadius: 10, border: `1px solid ${colors.border}` }}>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginTop: 0, marginBottom: 8 }}>Dispatch Readiness by Pickup Point</h2>
@@ -872,7 +872,7 @@ export default function FactoryPage() {
             <div style={{ background: colors.card, padding: 24, borderRadius: 10, border: `1px solid ${colors.border}` }}>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginTop: 0, marginBottom: 16 }}>Factory Quality & Operations Health</h2>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 14, marginBottom: 20 }}>
                 <div style={{ background: colors.cardSubtle, padding: 14, borderRadius: 6, border: `1px solid ${colors.border}` }}>
                   <div style={{ fontSize: 11, color: colors.textMuted, textTransform: "uppercase" }}>TOTAL AT FACILITY</div>
                   <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{metrics?.totalAtFactory ?? 0}</div>

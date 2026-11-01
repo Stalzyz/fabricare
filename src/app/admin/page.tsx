@@ -202,14 +202,17 @@ export default function EnterpriseOperationsDashboard() {
             )}
 
             <button
+              type="button"
               onClick={loadDashboardData}
-              title="Refresh metrics"
+              aria-label="Sync dashboard metrics"
               style={{
                 background: colors.card,
                 border: `1px solid ${colors.border}`,
                 borderRadius: "6px",
-                padding: "6px 10px",
+                padding: "7px 12px",
+                minHeight: "36px",
                 fontSize: "12px",
+                fontWeight: 500,
                 color: colors.textSecondary,
                 cursor: "pointer",
                 display: "inline-flex",
@@ -223,278 +226,117 @@ export default function EnterpriseOperationsDashboard() {
           </div>
         </div>
 
-        {/* ─── 1-CLICK OPERATIONAL ACTION FLOW ─── */}
+        {/* ─── MINIMAL QUICK ACTIONS STRIP ─── */}
         <div
+          role="toolbar"
+          aria-label="Quick operational actions"
           style={{
-            backgroundColor: colors.card,
-            border: `1px solid ${colors.border}`,
-            borderRadius: "12px",
-            padding: "16px 18px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "12px",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
+            gap: "10px",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "8px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {[
+            {
+              label: "Book Counter Order",
+              sub: "Thermal billing & tags",
+              shortcut: "F1",
+              icon: <Icons.POS size={16} />,
+              onClick: () => router.push("/pos"),
+              primary: true,
+            },
+            {
+              label: "Scan Garment / QC",
+              sub: "Floor reader & verify",
+              shortcut: "F2",
+              icon: <Icons.Camera size={16} />,
+              onClick: () => router.push("/factory?tab=scan"),
+              primary: false,
+            },
+            {
+              label: "Daily Till & Close",
+              sub: "Cash drawer & UPI chit",
+              shortcut: "F3",
+              icon: <Icons.Rupee size={16} />,
+              onClick: () => setDailyTillModalOpen(true),
+              primary: false,
+            },
+            {
+              label: "B2B Corporate Order",
+              sub: "Bulk linens & GST",
+              shortcut: "F4",
+              icon: <Icons.Building size={16} />,
+              onClick: () => setB2bDrawerOpen(true),
+              primary: false,
+            },
+          ].map((act) => (
+            <button
+              key={act.shortcut}
+              type="button"
+              onClick={act.onClick}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                padding: "11px 14px",
+                minHeight: "48px",
+                backgroundColor: colors.card,
+                border: `1px solid ${colors.border}`,
+                borderRadius: "8px",
+                cursor: "pointer",
+                textAlign: "left",
+                transition: "border-color 0.15s ease, background-color 0.15s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = colors.borderSubtle;
+                e.currentTarget.style.backgroundColor = colors.cardSubtle;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = colors.border;
+                e.currentTarget.style.backgroundColor = colors.card;
+              }}
+            >
               <span
                 style={{
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                  padding: "3px 8px",
+                  width: "32px",
+                  height: "32px",
                   borderRadius: "6px",
-                  backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.15)" : colors.accentBg,
-                  color: isDarkMode ? "#2DD4BF" : colors.accent,
+                  backgroundColor: act.primary ? colors.accentBg : colors.cardSubtle,
+                  color: act.primary ? (isDarkMode ? "#2DD4BF" : colors.accent) : colors.textSecondary,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
                 }}
               >
-                1-Click Action Flow
+                {act.icon}
               </span>
-              <span style={{ fontSize: "12px", color: colors.textSecondary, fontWeight: 500 }}>
-                Instant high-frequency triggers for store counter & plant operations
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px" }}>
+                  <span style={{ fontSize: "13px", fontWeight: 600, color: colors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {act.label}
+                  </span>
+                  <span
+                    className="fabricare-desktop-only"
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 600,
+                      color: colors.textMuted,
+                      backgroundColor: colors.cardSubtle,
+                      padding: "1px 5px",
+                      borderRadius: "4px",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {act.shortcut}
+                  </span>
+                </span>
+                <span style={{ display: "block", fontSize: "11px", color: colors.textMuted, marginTop: "1px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {act.sub}
+                </span>
               </span>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", color: colors.textMuted }}>
-              <span style={{ padding: "2px 6px", borderRadius: "4px", backgroundColor: colors.cardSubtle, border: `1px solid ${colors.border}` }}>F1: POS</span>
-              <span style={{ padding: "2px 6px", borderRadius: "4px", backgroundColor: colors.cardSubtle, border: `1px solid ${colors.border}` }}>F2: QC Scan</span>
-              <span style={{ padding: "2px 6px", borderRadius: "4px", backgroundColor: colors.cardSubtle, border: `1px solid ${colors.border}` }}>F3: Till</span>
-              <span style={{ padding: "2px 6px", borderRadius: "4px", backgroundColor: colors.cardSubtle, border: `1px solid ${colors.border}` }}>F4: B2B</span>
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-              gap: "10px",
-            }}
-          >
-            {/* Action 1: Book Counter Order */}
-            <button
-              onClick={() => router.push("/pos")}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "12px",
-                padding: "14px 16px",
-                backgroundColor: colors.cardSubtle,
-                border: `1px solid ${colors.border}`,
-                borderRadius: "10px",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "all 0.15s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = isDarkMode ? "#2DD4BF" : colors.accent;
-                e.currentTarget.style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = colors.border;
-                e.currentTarget.style.transform = "none";
-              }}
-            >
-              <div
-                style={{
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "8px",
-                  backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.12)" : colors.accentBg,
-                  color: isDarkMode ? "#2DD4BF" : colors.accent,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Icons.POS size={18} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 700, color: colors.textPrimary }}>
-                    + Book Counter Order
-                  </div>
-                  <span style={{ fontSize: "10px", fontWeight: 600, color: colors.accent, backgroundColor: colors.bg, padding: "1px 5px", borderRadius: "4px" }}>
-                    F1
-                  </span>
-                </div>
-                <div style={{ fontSize: "11px", color: colors.textSecondary, marginTop: "2px" }}>
-                  Thermal billing & garment tags
-                </div>
-              </div>
             </button>
-
-            {/* Action 2: Scan Garment / QC */}
-            <button
-              onClick={() => router.push("/factory?tab=scan")}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "12px",
-                padding: "14px 16px",
-                backgroundColor: colors.cardSubtle,
-                border: `1px solid ${colors.border}`,
-                borderRadius: "10px",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "all 0.15s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = isDarkMode ? "#2DD4BF" : colors.accent;
-                e.currentTarget.style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = colors.border;
-                e.currentTarget.style.transform = "none";
-              }}
-            >
-              <div
-                style={{
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "8px",
-                  backgroundColor: isDarkMode ? "rgba(59, 130, 246, 0.12)" : "#EFF6FF",
-                  color: "#2563EB",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Icons.Camera size={18} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 700, color: colors.textPrimary }}>
-                    Scan Garment / QC
-                  </div>
-                  <span style={{ fontSize: "10px", fontWeight: 600, color: "#2563EB", backgroundColor: colors.bg, padding: "1px 5px", borderRadius: "4px" }}>
-                    F2
-                  </span>
-                </div>
-                <div style={{ fontSize: "11px", color: colors.textSecondary, marginTop: "2px" }}>
-                  Floor camera reader & verify
-                </div>
-              </div>
-            </button>
-
-            {/* Action 3: Daily Till & Reconciliation */}
-            <button
-              onClick={() => setDailyTillModalOpen(true)}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "12px",
-                padding: "14px 16px",
-                backgroundColor: colors.cardSubtle,
-                border: `1px solid ${colors.border}`,
-                borderRadius: "10px",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "all 0.15s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = isDarkMode ? "#2DD4BF" : colors.accent;
-                e.currentTarget.style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = colors.border;
-                e.currentTarget.style.transform = "none";
-              }}
-            >
-              <div
-                style={{
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "8px",
-                  backgroundColor: isDarkMode ? "rgba(34, 197, 94, 0.12)" : "#F0FDF4",
-                  color: "#16A34A",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Icons.Rupee size={18} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 700, color: colors.textPrimary }}>
-                    Daily Till & Close
-                  </div>
-                  <span style={{ fontSize: "10px", fontWeight: 600, color: "#16A34A", backgroundColor: colors.bg, padding: "1px 5px", borderRadius: "4px" }}>
-                    F3
-                  </span>
-                </div>
-                <div style={{ fontSize: "11px", color: colors.textSecondary, marginTop: "2px" }}>
-                  Cash drawer & UPI audit chit
-                </div>
-              </div>
-            </button>
-
-            {/* Action 4: B2B Corporate Intake */}
-            <button
-              onClick={() => setB2bDrawerOpen(true)}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "12px",
-                padding: "14px 16px",
-                backgroundColor: colors.cardSubtle,
-                border: `1px solid ${colors.border}`,
-                borderRadius: "10px",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "all 0.15s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = isDarkMode ? "#2DD4BF" : colors.accent;
-                e.currentTarget.style.transform = "translateY(-1px)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = colors.border;
-                e.currentTarget.style.transform = "none";
-              }}
-            >
-              <div
-                style={{
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "8px",
-                  backgroundColor: isDarkMode ? "rgba(168, 85, 247, 0.12)" : "#FAF5FF",
-                  color: "#9333EA",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Icons.Building size={18} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 700, color: colors.textPrimary }}>
-                    + B2B Corporate Order
-                  </div>
-                  <span style={{ fontSize: "10px", fontWeight: 600, color: "#9333EA", backgroundColor: colors.bg, padding: "1px 5px", borderRadius: "4px" }}>
-                    F4
-                  </span>
-                </div>
-                <div style={{ fontSize: "11px", color: colors.textSecondary, marginTop: "2px" }}>
-                  Bulk linens & commercial GST
-                </div>
-              </div>
-            </button>
-          </div>
+          ))}
         </div>
 
         {/* ─── 2. KPI CARDS (4 IN ONE ROW ON DESKTOP) ─── */}

@@ -158,14 +158,16 @@ export function NewOrderDrawer({
 
       {/* Drawer Body */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Create new order"
         style={{
           position: "relative",
           width: "100%",
           maxWidth: "480px",
-          height: "100%",
+          height: "100dvh",
           backgroundColor: colors.card,
           borderLeft: `1px solid ${colors.border}`,
-          boxShadow: "-4px 0 24px rgba(0, 0, 0, 0.1)",
           display: "flex",
           flexDirection: "column",
           zIndex: 10000,
@@ -190,13 +192,21 @@ export function NewOrderDrawer({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close new order drawer"
             style={{
               background: "transparent",
               border: "none",
               color: colors.textMuted,
               cursor: "pointer",
-              padding: "6px",
+              padding: "8px",
+              minWidth: "36px",
+              minHeight: "36px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "6px",
             }}
           >
             <Icons.Close size={18} />
@@ -209,6 +219,7 @@ export function NewOrderDrawer({
           style={{
             flex: 1,
             overflowY: "auto",
+            overscrollBehavior: "contain",
             padding: "20px",
             display: "flex",
             flexDirection: "column",

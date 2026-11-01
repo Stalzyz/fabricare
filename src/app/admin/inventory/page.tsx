@@ -490,14 +490,15 @@ export default function ConsumablesInventoryPage() {
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
               style={{
                 width: "100%",
                 maxWidth: "420px",
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
-                boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -614,14 +615,15 @@ export default function ConsumablesInventoryPage() {
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
               style={{
                 backgroundColor: colors.card,
-                borderRadius: "12px",
+                borderRadius: "8px",
                 border: `1px solid ${colors.border}`,
                 padding: "24px",
                 width: "100%",
                 maxWidth: "520px",
-                boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>

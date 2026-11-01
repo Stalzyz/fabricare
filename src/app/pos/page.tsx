@@ -787,13 +787,12 @@ export default function Pos() {
                   flex: 1,
                   padding: "9px 12px",
                   borderRadius: "6px",
-                  border: "none",
+                  border: mobileTab === "CATALOG" ? `1px solid ${colors.border}` : "1px solid transparent",
                   fontSize: "12.5px",
                   fontWeight: mobileTab === "CATALOG" ? 600 : 500,
                   backgroundColor: mobileTab === "CATALOG" ? colors.card : "transparent",
                   color: mobileTab === "CATALOG" ? colors.accent : colors.textMuted,
                   cursor: "pointer",
-                  boxShadow: mobileTab === "CATALOG" ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -809,13 +808,12 @@ export default function Pos() {
                   flex: 1,
                   padding: "9px 12px",
                   borderRadius: "6px",
-                  border: "none",
+                  border: mobileTab === "TICKET" ? `1px solid ${colors.border}` : "1px solid transparent",
                   fontSize: "12.5px",
                   fontWeight: mobileTab === "TICKET" ? 600 : 500,
                   backgroundColor: mobileTab === "TICKET" ? colors.card : "transparent",
                   color: mobileTab === "TICKET" ? colors.accent : colors.textMuted,
                   cursor: "pointer",
-                  boxShadow: mobileTab === "TICKET" ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -940,7 +938,7 @@ export default function Pos() {
             )}
 
             {/* Print actions */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", marginBottom: "20px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: "10px", marginBottom: "20px" }}>
               <button
                 onClick={() => window.open(`/pos/print/tags/${order?.order?.id}?auto=true`, "_blank")}
                 style={{
@@ -1023,16 +1021,19 @@ export default function Pos() {
                 }}
               >
                 <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Thermal Printing Station"
                   style={{
                     backgroundColor: colors.card,
-                    borderRadius: "12px",
+                    borderRadius: "8px",
                     border: `1px solid ${colors.border}`,
                     width: "100%",
                     maxWidth: "520px",
                     padding: "24px",
-                    maxHeight: "90vh",
+                    maxHeight: "90dvh",
                     overflowY: "auto",
-                    boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.4)",
+                    overscrollBehavior: "contain",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -1046,16 +1047,22 @@ export default function Pos() {
                     </div>
 
                     <button
+                      type="button"
+                      aria-label="Close thermal preview"
                       onClick={() => setShowThermalPreview(false)}
                       style={{
                         background: "none",
                         border: "none",
-                        fontSize: "20px",
                         cursor: "pointer",
                         color: colors.textMuted,
+                        minWidth: "36px",
+                        minHeight: "36px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
                       }}
                     >
-                      ×
+                      <Icons.Close size={18} />
                     </button>
                   </div>
 
@@ -2348,13 +2355,13 @@ export default function Pos() {
               right: "12px",
               backgroundColor: isDarkMode ? "#173D32" : colors.accent,
               color: "#FFFFFF",
-              borderRadius: "10px",
+              borderRadius: "8px",
+              border: `1px solid ${colors.border}`,
               padding: "10px 16px",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               zIndex: 48,
-              boxShadow: "0 4px 20px rgba(0, 0, 0, 0.35)",
               cursor: "pointer",
             }}
           >
