@@ -289,7 +289,7 @@ export default function DriverPage() {
       )}
 
       {/* Main Container */}
-      <main style={{ padding: "16px clamp(14px, 3vw, 24px)", maxWidth: "840px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
+      <div style={{ padding: "16px clamp(14px, 3vw, 24px)", maxWidth: "840px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
         {filteredManifests.length === 0 ? (
           <div style={{ textAlign: "center", color: colors.textMuted, padding: "60px 20px" }}>
             <div style={{ marginBottom: 12, color: colors.textMuted }}>
@@ -308,12 +308,13 @@ export default function DriverPage() {
                   background: colors.card,
                   borderRadius: 10,
                   border: `1px solid ${colors.border}`,
-                  padding: 20,
+                  padding: "clamp(14px, 3vw, 20px)",
                   marginBottom: 16,
+                  boxSizing: "border-box",
                 }}
               >
                 {/* Card Header */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span
                       style={{
@@ -344,33 +345,33 @@ export default function DriverPage() {
                   </span>
                 </div>
 
-                {/* Route Route Info */}
-                <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
-                  <div style={{ flex: 1, padding: "10px 12px", background: colors.cardSubtle, borderRadius: 6, border: `1px solid ${colors.border}` }}>
+                {/* Route Info */}
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+                  <div style={{ flex: "1 1 140px", minWidth: 0, padding: "10px 12px", background: colors.cardSubtle, borderRadius: 6, border: `1px solid ${colors.border}` }}>
                     <div style={{ fontSize: 11, color: colors.textMuted }}>ORIGIN / SENDER</div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{m.fromLocation?.name ?? "Origin"}</div>
+                    <div style={{ fontWeight: 600, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.fromLocation?.name ?? "Origin"}</div>
                     <div style={{ fontSize: 11, color: colors.textMuted }}>Code: {m.fromLocation?.code}</div>
                   </div>
 
-                  <div style={{ color: colors.accent, display: "flex" }}>
+                  <div style={{ color: colors.accent, display: "flex", alignSelf: "center", padding: "4px" }}>
                     <Icons.ArrowRight size={16} />
                   </div>
 
-                  <div style={{ flex: 1, padding: "10px 12px", background: colors.cardSubtle, borderRadius: 6, border: `1px solid ${colors.border}` }}>
+                  <div style={{ flex: "1 1 140px", minWidth: 0, padding: "10px 12px", background: colors.cardSubtle, borderRadius: 6, border: `1px solid ${colors.border}` }}>
                     <div style={{ fontSize: 11, color: colors.textMuted }}>DESTINATION / RECEIVER</div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{m.toLocation?.name ?? "Dest"}</div>
+                    <div style={{ fontWeight: 600, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.toLocation?.name ?? "Dest"}</div>
                     <div style={{ fontSize: 11, color: colors.textMuted }}>Code: {m.toLocation?.code}</div>
                   </div>
                 </div>
 
                 {/* Details Footer */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 12, borderTop: `1px solid ${colors.border}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 12, borderTop: `1px solid ${colors.border}`, flexWrap: "wrap", gap: 8 }}>
                   <div style={{ fontSize: 13, color: colors.textSecondary }}>
                     Garments: <strong>{m.sentCount || m.expectedCount}</strong> items
-                    {m.vehicle?.plate && <span style={{ marginLeft: 10 }}>· Van: {m.vehicle.plate}</span>}
+                    {m.vehicle?.plate && <span style={{ marginLeft: 8 }}>· Van: {m.vehicle.plate}</span>}
                   </div>
 
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <button
                       onClick={() => viewManifestDetails(m)}
                       style={{
@@ -449,7 +450,7 @@ export default function DriverPage() {
               zIndex: 999,
             }}
           >
-            <div style={{ background: colors.card, padding: 24, borderRadius: 10, maxWidth: 480, width: "100%", border: `1px solid ${colors.border}` }}>
+            <div style={{ background: colors.card, padding: 24, borderRadius: 10, maxWidth: 480, width: "100%", maxHeight: "90vh", overflowY: "auto", border: `1px solid ${colors.border}`, boxSizing: "border-box" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Verify Custody Handover</h3>
                 <button onClick={() => setModalMode(null)} style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer" }}>
@@ -598,7 +599,7 @@ export default function DriverPage() {
               zIndex: 999,
             }}
           >
-            <div style={{ background: colors.card, padding: 24, borderRadius: 10, maxWidth: 540, width: "100%", maxHeight: "80vh", overflowY: "auto", border: `1px solid ${colors.border}` }}>
+            <div style={{ background: colors.card, padding: 24, borderRadius: 10, maxWidth: 540, width: "100%", maxHeight: "80vh", overflowY: "auto", border: `1px solid ${colors.border}`, boxSizing: "border-box" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Manifest #{selectedManifest.number}</h3>
@@ -643,7 +644,7 @@ export default function DriverPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </AppShell>
   );
 }

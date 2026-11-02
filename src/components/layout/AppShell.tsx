@@ -100,8 +100,14 @@ export function AppShell({
           badge: "Floor",
           isActive: (p: string) =>
             p.startsWith("/factory") ||
-            p.startsWith("/driver") ||
             p.startsWith("/admin/inventory"),
+        },
+        {
+          label: "Delivery",
+          href: "/driver",
+          icon: <Icons.Truck size={18} />,
+          badge: "Fleet",
+          isActive: (p: string) => p.startsWith("/driver"),
         },
         {
           label: "Staff",
@@ -565,28 +571,53 @@ export function AppShell({
             </span>
           </Link>
 
-          {/* Right: Single-Icon Light/Dark Theme Swap */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-            style={{
-              width: "38px",
-              height: "38px",
-              borderRadius: "6px",
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.cardSubtle,
-              color: colors.textPrimary,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-              flexShrink: 0,
-              transition: "background-color 0.15s ease, border-color 0.15s ease",
-            }}
-          >
-            {isDarkMode ? <Icons.Sun size={17} /> : <Icons.Moon size={17} />}
-          </button>
+          {/* Right: Theme Toggle + Mobile Menu Trigger */}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+              style={{
+                width: "38px",
+                height: "38px",
+                borderRadius: "6px",
+                border: `1px solid ${colors.border}`,
+                backgroundColor: colors.cardSubtle,
+                color: colors.textPrimary,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                flexShrink: 0,
+                transition: "background-color 0.15s ease, border-color 0.15s ease",
+              }}
+            >
+              {isDarkMode ? <Icons.Sun size={17} /> : <Icons.Moon size={17} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="fabricare-mobile-menu-trigger"
+              aria-label="Open navigation menu"
+              aria-expanded={mobileDrawerOpen}
+              style={{
+                width: "38px",
+                height: "38px",
+                borderRadius: "6px",
+                border: `1px solid ${colors.border}`,
+                backgroundColor: colors.cardSubtle,
+                color: colors.textPrimary,
+                display: "none",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                flexShrink: 0,
+              }}
+            >
+              <Icons.Menu size={18} />
+            </button>
+          </div>
         </header>
 
         {/* ─── PAGE MAIN ─── */}
@@ -768,7 +799,7 @@ export function AppShell({
         {/* Slot 4: Factory */}
         <Link
           href="/factory"
-          aria-current={(pathname?.startsWith("/factory") || pathname?.startsWith("/driver")) ? "page" : undefined}
+          aria-current={pathname?.startsWith("/factory") ? "page" : undefined}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -776,9 +807,9 @@ export function AppShell({
             justifyContent: "center",
             gap: "2px",
             textDecoration: "none",
-            color: (pathname?.startsWith("/factory") || pathname?.startsWith("/driver")) ? colors.accent : colors.textMuted,
+            color: pathname?.startsWith("/factory") ? colors.accent : colors.textMuted,
             fontSize: "10px",
-            fontWeight: (pathname?.startsWith("/factory") || pathname?.startsWith("/driver")) ? 600 : 500,
+            fontWeight: pathname?.startsWith("/factory") ? 600 : 500,
             padding: "4px 6px",
             minWidth: "48px",
             minHeight: "44px",
@@ -788,32 +819,29 @@ export function AppShell({
           <span>Factory</span>
         </Link>
 
-        {/* Slot 5: More Hubs Drawer */}
-        <button
-          type="button"
-          onClick={() => setMobileDrawerOpen(true)}
-          aria-label="Open all operational hubs"
-          aria-expanded={mobileDrawerOpen}
+        {/* Slot 5: Delivery Fleet */}
+        <Link
+          href="/driver"
+          aria-current={pathname?.startsWith("/driver") ? "page" : undefined}
+          aria-label="Delivery fleet"
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
             gap: "2px",
-            background: "transparent",
-            border: "none",
-            color: colors.textMuted,
+            textDecoration: "none",
+            color: pathname?.startsWith("/driver") ? colors.accent : colors.textMuted,
             fontSize: "10px",
-            fontWeight: 500,
+            fontWeight: pathname?.startsWith("/driver") ? 600 : 500,
             padding: "4px 6px",
             minWidth: "48px",
             minHeight: "44px",
-            cursor: "pointer",
           }}
         >
-          <Icons.Menu size={18} />
-          <span>Hubs</span>
-        </button>
+          <Icons.Truck size={18} />
+          <span>Delivery</span>
+        </Link>
       </nav>
 
       <style jsx global>{`
@@ -823,6 +851,9 @@ export function AppShell({
           }
           .fabricare-mobile-dock {
             display: grid !important;
+          }
+          .fabricare-mobile-menu-trigger {
+            display: inline-flex !important;
           }
           main {
             padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;

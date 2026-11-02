@@ -15,12 +15,13 @@ export async function GET(req: Request) {
 
   const query = q.trim();
 
-  // Find order by orderNumber or customer mobile
+  // Find order by orderNumber, customer mobile, or garment tagCode
   const order = await db.order.findFirst({
     where: {
       OR: [
         { orderNumber: { equals: query, mode: "insensitive" } },
         { customer: { mobile: query } },
+        { garments: { some: { tagCode: { equals: query, mode: "insensitive" } } } },
       ],
     },
     include: {

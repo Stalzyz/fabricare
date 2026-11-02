@@ -90,6 +90,7 @@ export default function FactoryPage() {
   const [qcGarment, setQcGarment] = useState<Garment | null>(null);
   const [qcReason, setQcReason] = useState(REWORK_REASONS[0].key);
   const [qcNote, setQcNote] = useState("");
+  const [activeGarmentDetail, setActiveGarmentDetail] = useState<any | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -133,16 +134,33 @@ export default function FactoryPage() {
     }
   }
 
+  function lookupGarmentDetail(tag: string) {
+    const clean = tag.trim().toUpperCase();
+    const found = garments.find((g) => g.tagCode?.toUpperCase() === clean);
+    if (found) {
+      setActiveGarmentDetail(found);
+    } else if (factoryId) {
+      fetch(`/api/factory/stages?locationId=${factoryId}&q=${encodeURIComponent(clean)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.garments?.[0]) setActiveGarmentDetail(d.garments[0]);
+        })
+        .catch(() => {});
+    }
+  }
+
   function handleDirectScan(tag: string) {
     if (!tag) return;
-    if (scannedBatch.includes(tag)) {
+    const clean = tag.trim().toUpperCase();
+    lookupGarmentDetail(clean);
+    if (scannedBatch.includes(clean)) {
       playTone(300, "sawtooth", 0.2);
-      setStatusMsg({ text: `Tag ${tag} is already in the current batch`, error: true });
+      setStatusMsg({ text: `Tag ${clean} is already in the current batch`, error: true });
       return;
     }
-    setScannedBatch((prev) => [tag, ...prev]);
+    setScannedBatch((prev) => [clean, ...prev]);
     playTone(880, "sine", 0.1);
-    setStatusMsg({ text: `Scanned & added ${tag} to batch`, error: false });
+    setStatusMsg({ text: `Scanned & added ${clean} to batch`, error: false });
   }
 
   function handleQcScan(tag: string) {
@@ -159,6 +177,8 @@ export default function FactoryPage() {
     e.preventDefault();
     const tag = scanInput.trim().toUpperCase();
     if (!tag) return;
+
+    lookupGarmentDetail(tag);
 
     if (scannedBatch.includes(tag)) {
       playTone(300, "sawtooth", 0.2);
@@ -270,8 +290,8 @@ export default function FactoryPage() {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span style={{ fontSize: "12px", color: colors.textSecondary, fontWeight: "500" }}>Active Plant:</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, maxWidth: "100%", flexWrap: "wrap" }}>
+          <span style={{ fontSize: "12px", color: colors.textSecondary, fontWeight: "500", whiteSpace: "nowrap" }}>Active Plant:</span>
           <select
             value={factoryId}
             onChange={(e) => setFactoryId(e.target.value)}
@@ -285,6 +305,10 @@ export default function FactoryPage() {
               fontFamily: "inherit",
               outline: "none",
               cursor: "pointer",
+              minWidth: 0,
+              maxWidth: "100%",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
           >
             {factories.map((f) => (
@@ -299,42 +323,57 @@ export default function FactoryPage() {
       {/* ─── Tabs Navigation ─── */}
       <div
         style={{
-          padding: "0 32px",
+          padding: "0 clamp(12px, 2.5vw, 32px)",
           backgroundColor: colors.card,
           borderBottom: `1px solid ${colors.border}`,
           display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
           gap: "8px",
         }}
       >
-        {[
-          { key: "overview", label: "Plant Command & Pipeline", icon: <Icons.Factory size={14} /> },
-          { key: "scan", label: "Floor Barcode Scanner", icon: <Icons.Scan size={14} /> },
-          { key: "qc", label: `QC Inspection Station (${metrics?.stages?.QUALITY_CHECK ?? 0})`, icon: <Icons.CheckCircle size={14} /> },
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key as any)}
-            style={{
-              padding: "12px 16px",
-              background: "none",
-              border: "none",
-              borderBottom: tab === t.key ? `2px solid ${colors.accent}` : "2px solid transparent",
-              color: tab === t.key ? colors.accent : colors.textSecondary,
-              fontWeight: tab === t.key ? 600 : 500,
-              fontSize: 13,
-              cursor: "pointer",
-              fontFamily: "inherit",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            {t.icon}
-            <span>{t.label}</span>
-          </button>
-        ))}
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            overflowX: "auto",
+            whiteSpace: "nowrap",
+            scrollbarWidth: "none",
+          }}
+        >
+          {[
+            { key: "overview", label: "Plant Command", icon: <Icons.Factory size={14} /> },
+            { key: "scan", label: "Floor Barcode Scanner", icon: <Icons.Scan size={14} /> },
+            { key: "qc", label: `QC Inspection (${metrics?.stages?.QUALITY_CHECK ?? 0})`, icon: <Icons.CheckCircle size={14} /> },
+          ].map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key as any)}
+              style={{
+                padding: "12px 14px",
+                background: "none",
+                border: "none",
+                borderBottom: tab === t.key ? `2px solid ${colors.accent}` : "2px solid transparent",
+                color: tab === t.key ? colors.accent : colors.textSecondary,
+                fontWeight: tab === t.key ? 600 : 500,
+                fontSize: 13,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                minHeight: "44px",
+                flexShrink: 0,
+              }}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </div>
 
-        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "8px", padding: "6px 0" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 0", flexWrap: "wrap" }}>
           <Link
             href="/factory/assembly"
             style={{
@@ -349,6 +388,7 @@ export default function FactoryPage() {
               display: "inline-flex",
               alignItems: "center",
               gap: "5px",
+              minHeight: "34px",
             }}
           >
             <Icons.Layers size={13} />
@@ -368,10 +408,11 @@ export default function FactoryPage() {
               display: "inline-flex",
               alignItems: "center",
               gap: "5px",
+              minHeight: "34px",
             }}
           >
             <Icons.Truck size={13} />
-            <span>Logistics Dispatch</span>
+            <span>Delivery</span>
           </Link>
           <Link
             href="/admin/inventory"
@@ -387,10 +428,11 @@ export default function FactoryPage() {
               display: "inline-flex",
               alignItems: "center",
               gap: "5px",
+              minHeight: "34px",
             }}
           >
             <Icons.Archive size={13} />
-            <span>Plant Inventory</span>
+            <span>Inventory</span>
           </Link>
         </div>
       </div>
@@ -399,7 +441,7 @@ export default function FactoryPage() {
       {statusMsg && (
         <div
           style={{
-            margin: "16px 32px 0",
+            margin: "16px clamp(12px, 2.5vw, 32px) 0",
             padding: "10px 16px",
             borderRadius: "8px",
             background: statusMsg.error ? colors.dangerLight : colors.successLight,
@@ -422,7 +464,7 @@ export default function FactoryPage() {
       )}
 
       {/* ─── Main Body ─── */}
-      <main style={{ padding: "24px 32px", maxWidth: "1300px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
+      <div style={{ padding: "clamp(14px, 2vw, 24px) clamp(12px, 2.5vw, 32px)", maxWidth: "1300px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
         {/* Stage Metric Counters */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 24 }}>
           {STAGES.map((s) => {
@@ -500,8 +542,66 @@ export default function FactoryPage() {
                 availableTags={garments.map((g) => ({ tagCode: g.tagCode, label: `${g.garmentType} • ${g.productionStage}` }))}
               />
 
+              {/* Live Scanned Garment & Order Details Card */}
+              {activeGarmentDetail && (
+                <div
+                  style={{
+                    backgroundColor: colors.cardSubtle,
+                    border: `1px solid ${colors.accent}`,
+                    borderRadius: "8px",
+                    padding: "12px 14px",
+                    marginTop: "12px",
+                    marginBottom: "14px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "4px",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontFamily: "monospace", fontWeight: 700, fontSize: "14px", color: colors.accent }}>
+                        {activeGarmentDetail.tagCode}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "10px",
+                          fontWeight: 700,
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          backgroundColor: colors.accentBg,
+                          color: colors.accent,
+                        }}
+                      >
+                        {activeGarmentDetail.productionStage || "RECEIVED"}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: "12px", fontWeight: 600, color: colors.textPrimary }}>
+                      Order #{activeGarmentDetail.order?.orderNumber}
+                    </span>
+                  </div>
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                  <div style={{ fontSize: "13px", fontWeight: 600, color: colors.textPrimary }}>
+                    {activeGarmentDetail.garmentType} {activeGarmentDetail.colour ? `• ${activeGarmentDetail.colour}` : ""} {activeGarmentDetail.brand ? `(${activeGarmentDetail.brand})` : ""}
+                  </div>
+
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12px", color: colors.textSecondary, flexWrap: "wrap", gap: 4 }}>
+                    <span>Service: <strong>{activeGarmentDetail.serviceKey}</strong></span>
+                    {activeGarmentDetail.order?.customer && (
+                      <span>
+                        Customer: <strong>{activeGarmentDetail.order.customer.name}</strong> ({activeGarmentDetail.order.customer.mobile})
+                      </span>
+                    )}
+                  </div>
+
+                  {activeGarmentDetail.declaredDamage && (
+                    <div style={{ fontSize: "11px", color: colors.warning, marginTop: 2 }}>
+                      Pre-existing condition: {activeGarmentDetail.declaredDamage}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, marginTop: activeGarmentDetail ? 0 : 12 }}>
                 <span style={{ fontSize: 12, color: colors.textMuted }}>
                   Items in Current Batch: <strong>{scannedBatch.length}</strong>
                 </span>
@@ -517,7 +617,7 @@ export default function FactoryPage() {
 
               <div
                 style={{
-                  maxHeight: 200,
+                  maxHeight: 220,
                   overflowY: "auto",
                   border: `1px solid ${colors.border}`,
                   borderRadius: 8,
@@ -531,29 +631,39 @@ export default function FactoryPage() {
                     No tags scanned yet. Point scanner or type tag code and hit Enter.
                   </div>
                 ) : (
-                  scannedBatch.map((tag, idx) => (
-                    <div
-                      key={tag}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        padding: "6px 10px",
-                        borderBottom: `1px solid ${colors.border}`,
-                        fontSize: 12,
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      <span>
-                        {idx + 1}. {tag}
-                      </span>
-                      <button
-                        onClick={() => setScannedBatch(scannedBatch.filter((t) => t !== tag))}
-                        style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer" }}
+                  scannedBatch.map((tag, idx) => {
+                    const g = garments.find((x) => x.tagCode?.toUpperCase() === tag.toUpperCase());
+                    return (
+                      <div
+                        key={tag}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "6px 10px",
+                          borderBottom: `1px solid ${colors.border}`,
+                          fontSize: 12,
+                        }}
                       >
-                        <Icons.Close size={12} />
-                      </button>
-                    </div>
-                  ))
+                        <div>
+                          <span style={{ fontFamily: "monospace", fontWeight: 600 }}>
+                            {idx + 1}. {tag}
+                          </span>
+                          {g?.order?.orderNumber && (
+                            <span style={{ fontSize: "11px", color: colors.textMuted, marginLeft: "8px" }}>
+                              Order #{g.order.orderNumber} ({g.garmentType})
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => setScannedBatch(scannedBatch.filter((t) => t !== tag))}
+                          style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: "4px" }}
+                        >
+                          <Icons.Close size={12} />
+                        </button>
+                      </div>
+                    );
+                  })
                 )}
               </div>
 
@@ -905,7 +1015,7 @@ export default function FactoryPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </AppShell>
   );
 }
