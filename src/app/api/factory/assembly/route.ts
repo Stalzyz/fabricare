@@ -99,9 +99,10 @@ export const POST = route(async (req, actor) => {
       const { tagCode, targetSlot } = payload;
       if (!tagCode) return NextResponse.json({ error: "Missing tag code" }, { status: 400 });
 
-      const garment = await db.garment.findFirst({
+      const clean = tagCode.trim().toUpperCase();
+      let garment = await db.garment.findFirst({
         where: {
-          tagCode: tagCode.trim().toUpperCase(),
+          tagCode: clean,
           order: { organizationId: orgId },
         },
         include: {
@@ -114,8 +115,29 @@ export const POST = route(async (req, actor) => {
         },
       });
 
+      if (!garment) {
+        // Fallback: check if the scanned code is an order number
+        garment = await db.garment.findFirst({
+          where: {
+            order: {
+              organizationId: orgId,
+              orderNumber: { equals: clean, mode: "insensitive" },
+            },
+          },
+          include: {
+            order: {
+              include: {
+                customer: true,
+                garments: true,
+              },
+            },
+          },
+          orderBy: { isAssembled: "asc" },
+        });
+      }
+
       if (!garment || !garment.order) {
-        return NextResponse.json({ error: `Garment tag '${tagCode}' not found in active plant queue.` }, { status: 404 });
+        return NextResponse.json({ error: `Garment tag or Order '${tagCode}' not found in active plant queue.` }, { status: 404 });
       }
 
       const order = garment.order;

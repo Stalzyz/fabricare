@@ -136,17 +136,50 @@ export default function FactoryPage() {
 
   function lookupGarmentDetail(tag: string) {
     const clean = tag.trim().toUpperCase();
-    const found = garments.find((g) => g.tagCode?.toUpperCase() === clean);
+    const found = garments.find(
+      (g) => g.tagCode?.toUpperCase() === clean || g.order?.orderNumber?.toUpperCase() === clean
+    );
     if (found) {
       setActiveGarmentDetail(found);
-    } else if (factoryId) {
-      fetch(`/api/factory/stages?locationId=${factoryId}&q=${encodeURIComponent(clean)}`)
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.garments?.[0]) setActiveGarmentDetail(d.garments[0]);
-        })
-        .catch(() => {});
+      return;
     }
+
+    const url = factoryId
+      ? `/api/factory/stages?locationId=${factoryId}&q=${encodeURIComponent(clean)}`
+      : `/api/factory/stages?q=${encodeURIComponent(clean)}`;
+
+    fetch(url)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.garments && d.garments.length > 0) {
+          setActiveGarmentDetail(d.garments[0]);
+        } else {
+          fetch(`/api/track?q=${encodeURIComponent(clean)}`)
+            .then((tr) => tr.json())
+            .then((td) => {
+              if (td.order) {
+                const firstG = td.order.garments?.[0] || {};
+                setActiveGarmentDetail({
+                  id: firstG.id || td.order.id,
+                  tagCode: firstG.tagCode || td.order.orderNumber,
+                  garmentType: firstG.garmentType || "Batch Item",
+                  serviceKey: firstG.serviceKey || "Standard",
+                  productionStage: firstG.productionStage || td.order.status,
+                  order: {
+                    id: td.order.id,
+                    orderNumber: td.order.orderNumber,
+                    status: td.order.status,
+                    isExpress: td.order.isExpress,
+                    customer: td.order.customer,
+                    garments: td.order.garments,
+                  },
+                });
+              }
+            })
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
   }
 
   function handleDirectScan(tag: string) {
@@ -509,7 +542,7 @@ export default function FactoryPage() {
               <label style={{ display: "block", marginBottom: 8, fontSize: 12, color: colors.textMuted, fontWeight: 500 }}>
                 Target Stage for this batch:
               </label>
-              <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 18 }}>
                 {[
                   { key: "IN_PROCESSING", label: "1. To Wash" },
                   { key: "QUALITY_CHECK", label: "2. To Quality Check" },
@@ -517,15 +550,17 @@ export default function FactoryPage() {
                 ].map((s) => (
                   <button
                     key={s.key}
+                    type="button"
                     onClick={() => setTargetStage(s.key as any)}
                     style={{
-                      flex: 1,
-                      padding: "8px 10px",
+                      padding: "8px 4px",
                       borderRadius: 6,
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: 600,
                       cursor: "pointer",
                       fontFamily: "inherit",
+                      textAlign: "center",
+                      lineHeight: 1.25,
                       border: targetStage === s.key ? `1px solid ${colors.accent}` : `1px solid ${colors.border}`,
                       background: targetStage === s.key ? colors.accentBg : colors.cardSubtle,
                       color: targetStage === s.key ? colors.accent : colors.textSecondary,
@@ -554,7 +589,7 @@ export default function FactoryPage() {
                     marginBottom: "14px",
                     display: "flex",
                     flexDirection: "column",
-                    gap: "4px",
+                    gap: "6px",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
@@ -575,9 +610,19 @@ export default function FactoryPage() {
                         {activeGarmentDetail.productionStage || "RECEIVED"}
                       </span>
                     </div>
-                    <span style={{ fontSize: "12px", fontWeight: 600, color: colors.textPrimary }}>
-                      Order #{activeGarmentDetail.order?.orderNumber}
-                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontSize: "12px", fontWeight: 600, color: colors.textPrimary }}>
+                        Order #{activeGarmentDetail.order?.orderNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveGarmentDetail(null)}
+                        style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: 2 }}
+                        title="Dismiss"
+                      >
+                        <Icons.Close size={13} />
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{ fontSize: "13px", fontWeight: 600, color: colors.textPrimary }}>
@@ -596,6 +641,57 @@ export default function FactoryPage() {
                   {activeGarmentDetail.declaredDamage && (
                     <div style={{ fontSize: "11px", color: colors.warning, marginTop: 2 }}>
                       Pre-existing condition: {activeGarmentDetail.declaredDamage}
+                    </div>
+                  )}
+
+                  {/* Sister garments in this order */}
+                  {activeGarmentDetail.order?.garments && activeGarmentDetail.order.garments.length > 0 && (
+                    <div style={{ marginTop: "6px", paddingTop: "6px", borderTop: `1px dashed ${colors.border}` }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: 600, color: colors.textSecondary }}>
+                          Order Items ({activeGarmentDetail.order.garments.length}):
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const sisterTags = activeGarmentDetail.order.garments
+                              .map((g: any) => g.tagCode?.toUpperCase())
+                              .filter(Boolean);
+                            setScannedBatch((prev) => [...new Set([...sisterTags, ...prev])]);
+                            setStatusMsg({ text: `Added all ${sisterTags.length} garments from order #${activeGarmentDetail.order.orderNumber} to batch`, error: false });
+                          }}
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            padding: "3px 8px",
+                            borderRadius: "4px",
+                            border: `1px solid ${colors.accent}`,
+                            background: colors.accentBg,
+                            color: colors.accent,
+                            cursor: "pointer",
+                          }}
+                        >
+                          + Add All ({activeGarmentDetail.order.garments.length}) to Batch
+                        </button>
+                      </div>
+                      <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                        {activeGarmentDetail.order.garments.map((sg: any) => (
+                          <span
+                            key={sg.id}
+                            style={{
+                              fontSize: "10.5px",
+                              fontFamily: "monospace",
+                              padding: "2px 6px",
+                              borderRadius: "3px",
+                              background: colors.card,
+                              border: `1px solid ${colors.border}`,
+                              color: colors.textPrimary,
+                            }}
+                          >
+                            {sg.tagCode}: {sg.garmentType} ({sg.productionStage || "REC"})
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

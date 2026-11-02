@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { route } from "@/lib/api";
-import { assertLocationAccess } from "@/lib/scope";
+import { assertLocationAccess, accessibleLocationIds } from "@/lib/scope";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 /**
@@ -15,16 +15,32 @@ export const GET = route(async (req, actor) => {
 
   const orgId = actor.organizationId;
 
-  // If no locationId specified, pick first PICKUP_POINT
+  // If no locationId specified, pick first accessible PICKUP_POINT
   if (!locationId) {
+    const accessible = accessibleLocationIds(actor, "order.read");
+    const locQuery =
+      accessible === "ALL"
+        ? { organizationId: orgId, locationType: "PICKUP_POINT" as const }
+        : { organizationId: orgId, id: { in: accessible }, locationType: "PICKUP_POINT" as const };
+
     const firstLoc = await db.location.findFirst({
-      where: { organizationId: orgId, locationType: "PICKUP_POINT" },
+      where: locQuery,
       orderBy: { code: "asc" },
     });
-    if (!firstLoc) {
-      return NextResponse.json({ error: "No pickup point found" }, { status: 404 });
+
+    if (firstLoc) {
+      locationId = firstLoc.id;
+    } else {
+      // Fallback: any accessible location of any type
+      const fallbackLoc = await db.location.findFirst({
+        where: accessible === "ALL" ? { organizationId: orgId } : { organizationId: orgId, id: { in: accessible } },
+        orderBy: { code: "asc" },
+      });
+      if (!fallbackLoc) {
+        return NextResponse.json({ error: "No accessible pickup point found" }, { status: 404 });
+      }
+      locationId = fallbackLoc.id;
     }
-    locationId = firstLoc.id;
   }
 
   assertLocationAccess(actor, "order.read", locationId);
@@ -228,7 +244,7 @@ export const POST = route(async (req, actor) => {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    assertLocationAccess(actor, "order.manage", order.originLocationId);
+    assertLocationAccess(actor, "order.handover", order.originLocationId);
 
     // If customer paid remaining balance at counter
     const additionalPaymentPaise = Number(amountPaidPaise || 0);

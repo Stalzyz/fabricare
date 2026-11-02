@@ -192,69 +192,90 @@ export function CameraBarcodeScanner({
         backgroundColor: colors.card,
         borderRadius: "12px",
         border: `1px solid ${colors.border}`,
-        padding: "18px 20px",
-        marginBottom: "20px",
+        padding: "clamp(12px, 2.5vw, 18px)",
+        marginBottom: "18px",
+        boxSizing: "border-box",
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+      {/* Header Banner - Mobile First Responsive */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
+          marginBottom: "14px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: "1 1 200px", minWidth: 0 }}>
           <div
             style={{
-              width: "36px",
-              height: "36px",
+              width: "38px",
+              height: "38px",
               borderRadius: "8px",
               backgroundColor: isDarkMode ? "rgba(45, 212, 191, 0.15)" : "#E6F4EA",
               color: colors.accent,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              flexShrink: 0,
             }}
           >
             <Icons.Camera size={18} />
           </div>
-          <div>
-            <div style={{ fontSize: "14px", fontWeight: 700, color: colors.textPrimary }}>
-              Factory Production Floor QR & Barcode Camera Scanner
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: "14px", fontWeight: 700, color: colors.textPrimary, lineHeight: 1.3 }}>
+              Floor Barcode & QR Scanner
             </div>
-            <div style={{ fontSize: "11px", color: colors.textMuted }}>
-              Optical webcam sensor, 2D QR detector & hardware USB barcode wedge
+            <div style={{ fontSize: "11px", color: colors.textMuted, lineHeight: 1.3, marginTop: "2px" }}>
+              Webcam QR detector & USB barcode gun
             </div>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: "1 1 180px", justifyContent: "flex-end", flexWrap: "wrap" }}>
           {!isActive ? (
             <button
               onClick={startCamera}
+              type="button"
               style={{
+                width: "100%",
+                maxWidth: "260px",
+                minHeight: "40px",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "6px",
-                padding: "8px 14px",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "8px 16px",
                 borderRadius: "8px",
                 backgroundColor: colors.accent,
                 color: "#FFFFFF",
-                fontSize: "12px",
+                fontSize: "12.5px",
                 fontWeight: 600,
                 border: "none",
                 cursor: "pointer",
+                fontFamily: "inherit",
               }}
             >
               <Icons.Camera size={15} />
               <span>Turn On Camera Scanner</span>
             </button>
           ) : (
-            <div style={{ display: "flex", gap: "6px" }}>
+            <div style={{ display: "flex", gap: "6px", width: "100%", flexWrap: "wrap" }}>
               {hasTorch && (
                 <button
                   onClick={toggleTorch}
+                  type="button"
                   style={{
+                    flex: "1 1 70px",
                     padding: "8px 10px",
                     borderRadius: "6px",
                     border: `1px solid ${colors.border}`,
                     backgroundColor: torchOn ? colors.accent : colors.cardSubtle,
                     color: torchOn ? "#FFFFFF" : colors.textPrimary,
                     fontSize: "12px",
+                    fontWeight: 600,
                     cursor: "pointer",
                   }}
                   title="Flashlight"
@@ -264,7 +285,9 @@ export function CameraBarcodeScanner({
               )}
               <button
                 onClick={flipCamera}
+                type="button"
                 style={{
+                  flex: "1 1 75px",
                   padding: "8px 10px",
                   borderRadius: "6px",
                   border: `1px solid ${colors.border}`,
@@ -279,7 +302,9 @@ export function CameraBarcodeScanner({
               </button>
               <button
                 onClick={stopCamera}
+                type="button"
                 style={{
+                  flex: "1 1 90px",
                   padding: "8px 12px",
                   borderRadius: "6px",
                   border: "none",
@@ -389,7 +414,7 @@ export function CameraBarcodeScanner({
         </div>
       )}
 
-      {/* Manual Keyboard Input Bar */}
+      {/* Manual Keyboard Input Bar - Mobile First */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -398,44 +423,61 @@ export function CameraBarcodeScanner({
             setManualInput("");
           }
         }}
-        style={{ display: "flex", gap: "10px", marginBottom: "14px" }}
+        style={{
+          display: "flex",
+          gap: "8px",
+          marginBottom: "14px",
+          flexWrap: "wrap",
+          alignItems: "stretch",
+        }}
       >
-        <div style={{ position: "relative", flex: 1 }}>
+        <div style={{ position: "relative", flex: "1 1 200px", minWidth: 0 }}>
           <input
             type="text"
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
-            placeholder="Manual input or USB Barcode Gun Scan (e.g. PP-CBE-01-2610-0001-G01)..."
+            placeholder="Scan or enter Tag Code / Order #..."
             style={{
               width: "100%",
-              padding: "9px 12px 9px 34px",
+              height: "42px",
+              padding: "8px 12px 8px 36px",
               borderRadius: "8px",
               border: `1px solid ${colors.border}`,
               backgroundColor: colors.cardSubtle,
               color: colors.textPrimary,
               fontSize: "13px",
               boxSizing: "border-box",
-              fontFamily: "monospace",
+              fontFamily: "inherit",
+              outline: "none",
             }}
           />
-          <span style={{ position: "absolute", left: "10px", top: "10px", color: colors.textMuted }}>
+          <span style={{ position: "absolute", left: "12px", top: "13px", color: colors.textMuted, pointerEvents: "none", display: "flex" }}>
             <Icons.Search size={15} />
           </span>
         </div>
         <button
           type="submit"
           style={{
-            padding: "9px 18px",
+            flex: "0 0 auto",
+            minWidth: "100px",
+            height: "42px",
+            padding: "0 18px",
             borderRadius: "8px",
             border: "none",
             backgroundColor: colors.accent,
             color: "#FFFFFF",
-            fontSize: "12px",
+            fontSize: "13px",
             fontWeight: 600,
             cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "6px",
+            fontFamily: "inherit",
           }}
         >
-          Enter Tag
+          <Icons.Tag size={14} />
+          <span>Enter Tag</span>
         </button>
       </form>
 

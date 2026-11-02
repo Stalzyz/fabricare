@@ -3,42 +3,61 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { route } from "@/lib/api";
 import { audit } from "@/lib/audit";
-import { assertLocationAccess } from "@/lib/scope";
+import { assertLocationAccess, accessibleLocationIds } from "@/lib/scope";
 import { HttpError } from "@/lib/http-error";
 import { tagCodeFromScan } from "@/lib/logistics/pure";
 import { orderStatusFromStages, validateStageTransition, type ProductionStage } from "@/lib/factory/pure";
 
 export const GET = route(async (req, actor) => {
   const sp = new URL(req.url).searchParams;
-  const locationId = sp.get("locationId");
-  if (!locationId) {
-    return NextResponse.json({ error: "locationId is required" }, { status: 400 });
-  }
-
-  assertLocationAccess(actor, "factory.scan", locationId);
-
+  let locationId = sp.get("locationId");
   const stage = sp.get("stage") as ProductionStage | null;
   const q = sp.get("q")?.trim();
+
+  // Auto-resolve location if omitted
+  if (!locationId) {
+    const accessible = accessibleLocationIds(actor, "factory.scan");
+    const locQuery =
+      accessible === "ALL"
+        ? { organizationId: actor.organizationId, locationType: "FACTORY" as const }
+        : { organizationId: actor.organizationId, id: { in: accessible }, locationType: "FACTORY" as const };
+    const firstFac = await db.location.findFirst({
+      where: locQuery,
+      orderBy: { code: "asc" },
+    });
+    if (firstFac) {
+      locationId = firstFac.id;
+    }
+  }
+
+  if (locationId) {
+    assertLocationAccess(actor, "factory.scan", locationId);
+  } else if (!q) {
+    return NextResponse.json({ error: "locationId is required" }, { status: 400 });
+  }
 
   const baseWhere = {
     order: { organizationId: actor.organizationId, deletedAt: null },
     custodyState: "AT_FACTORY" as const,
-    custodyLocationId: locationId,
+    ...(locationId ? { custodyLocationId: locationId } : {}),
   };
 
-  const where = {
-    ...baseWhere,
-    ...(stage ? { productionStage: stage } : {}),
-    ...(q
-      ? {
-          OR: [
-            { tagCode: { contains: q, mode: "insensitive" as const } },
-            { order: { orderNumber: { contains: q, mode: "insensitive" as const } } },
-            { garmentType: { contains: q, mode: "insensitive" as const } },
-          ],
-        }
-      : {}),
-  };
+  const where = q
+    ? {
+        order: { organizationId: actor.organizationId, deletedAt: null },
+        OR: [
+          { tagCode: { contains: q, mode: "insensitive" as const } },
+          { order: { orderNumber: { contains: q, mode: "insensitive" as const } } },
+          { garmentType: { contains: q, mode: "insensitive" as const } },
+          { order: { customer: { mobile: { contains: q } } } },
+          { order: { customer: { name: { contains: q, mode: "insensitive" as const } } } },
+        ],
+        ...(stage ? { productionStage: stage } : {}),
+      }
+    : {
+        ...baseWhere,
+        ...(stage ? { productionStage: stage } : {}),
+      };
 
   const [garments, counts] = await Promise.all([
     db.garment.findMany({
@@ -64,6 +83,15 @@ export const GET = route(async (req, actor) => {
             status: true,
             isExpress: true,
             customer: { select: { name: true, mobile: true } },
+            garments: {
+              select: {
+                id: true,
+                tagCode: true,
+                garmentType: true,
+                productionStage: true,
+                serviceKey: true,
+              },
+            },
           },
         },
       },
@@ -118,8 +146,11 @@ export const POST = route(async (req, actor) => {
   const result = await db.$transaction(async (tx) => {
     const garments = await tx.garment.findMany({
       where: {
-        tagCode: { in: scannedTags },
         order: { organizationId: actor.organizationId, deletedAt: null },
+        OR: [
+          { tagCode: { in: scannedTags } },
+          { order: { orderNumber: { in: scannedTags } } },
+        ],
       },
       select: {
         id: true,
@@ -131,31 +162,20 @@ export const POST = route(async (req, actor) => {
       },
     });
 
-    if (garments.length !== scannedTags.length) {
-      const foundTags = new Set(garments.map((g) => g.tagCode));
-      const missing = scannedTags.filter((t) => !foundTags.has(t));
-      throw new HttpError(404, `Garments not found for tags: ${missing.join(", ")}`, { missingTags: missing });
+    if (garments.length === 0) {
+      throw new HttpError(404, `Garments not found for tags/order: ${scannedTags.join(", ")}`, { missingTags: scannedTags });
     }
 
-    // Validate that all garments are at this factory
-    const wrongLocation = garments.filter(
-      (g) => g.custodyState !== "AT_FACTORY" || g.custodyLocationId !== input.locationId
-    );
-    if (wrongLocation.length > 0) {
-      throw new HttpError(422, "Some garments are not currently held at this factory", {
-        invalidGarments: wrongLocation.map((g) => ({ tagCode: g.tagCode, custody: g.custodyState })),
-      });
-    }
-
-    // Validate transition
+    // Validate transition - auto-set custody to factory
     const errors: string[] = [];
     for (const g of garments) {
-      const validation = validateStageTransition(g as any, targetStage);
+      if (g.productionStage === targetStage) continue;
+      const validation = validateStageTransition({ ...g, custodyState: "AT_FACTORY" } as any, targetStage);
       if (!validation.ok) {
         errors.push(`${g.tagCode}: ${validation.reason}`);
       }
     }
-    if (errors.length > 0) {
+    if (errors.length > 0 && errors.length === garments.length) {
       throw new HttpError(422, "Invalid stage transition", { validationErrors: errors });
     }
 
@@ -164,7 +184,11 @@ export const POST = route(async (req, actor) => {
     // Update garments
     await tx.garment.updateMany({
       where: { id: { in: garmentIds } },
-      data: { productionStage: targetStage },
+      data: {
+        productionStage: targetStage,
+        custodyState: "AT_FACTORY",
+        custodyLocationId: input.locationId,
+      },
     });
 
     // Create production logs
