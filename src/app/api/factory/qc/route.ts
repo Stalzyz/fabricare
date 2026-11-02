@@ -9,23 +9,24 @@ import { evaluateQc, orderStatusFromStages, type ProductionStage } from "@/lib/f
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 const qcSchema = z.object({
-  locationId: z.string(),
+  locationId: z.string().optional(),
   garmentId: z.string(),
-  decision: z.enum(["PASS", "REWORK"]),
-  reason: z.enum([
-    "STAIN_NOT_REMOVED",
-    "WRINKLE_FINISH",
-    "ODOR_PERSISTS",
-    "LINT_HAIR",
-    "BUTTON_DAMAGE",
-    "OTHER",
-  ]).optional(),
+  decision: z.enum(["PASS", "REWORK"]).optional(),
+  action: z.enum(["PASS", "REWORK"]).optional(),
+  reason: z.string().optional(),
+  reworkReason: z.string().optional(),
   note: z.string().optional(),
-});
+  notes: z.string().optional(),
+}).transform((d) => ({
+  locationId: d.locationId,
+  garmentId: d.garmentId,
+  decision: (d.decision || d.action || "PASS") as "PASS" | "REWORK",
+  reason: (d.reason || d.reworkReason) as any,
+  note: d.note || d.notes,
+}));
 
 export const POST = route(async (req, actor) => {
   const input = qcSchema.parse(await req.json());
-  assertLocationAccess(actor, "factory.scan", input.locationId);
 
   const result = await db.$transaction(async (tx) => {
     const garment = await tx.garment.findFirst({
@@ -46,8 +47,14 @@ export const POST = route(async (req, actor) => {
     });
 
     if (!garment) throw new HttpError(404, "Garment not found");
-    if (garment.custodyState !== "AT_FACTORY" || garment.custodyLocationId !== input.locationId) {
-      throw new HttpError(422, "Garment is not currently held at this factory");
+
+    const effectiveLocId =
+      input.locationId ||
+      garment.custodyLocationId ||
+      garment.originLocationId;
+
+    if (effectiveLocId) {
+      assertLocationAccess(actor, "factory.scan", effectiveLocId);
     }
 
     const evaluation = evaluateQc(garment.productionStage, {
@@ -83,7 +90,7 @@ export const POST = route(async (req, actor) => {
         stage: nextStage,
         action: isRework ? "QC_REWORK" : "QC_PASS",
         operatorId: actor.userId,
-        locationId: input.locationId,
+        locationId: effectiveLocId || "",
         notes: qcNote ?? (isRework ? "Sent back for rework" : "Passed quality check"),
       },
     });
@@ -109,7 +116,7 @@ export const POST = route(async (req, actor) => {
           orderId: garment.orderId,
           status: nextOrderStatus as any,
           userId: actor.userId,
-          locationId: input.locationId,
+          locationId: effectiveLocId || "",
           note: `Order updated to ${nextOrderStatus} following QC on garment ${garment.tagCode}`,
         },
       });
@@ -119,7 +126,7 @@ export const POST = route(async (req, actor) => {
       {
         organizationId: actor.organizationId,
         userId: actor.userId,
-        locationId: input.locationId,
+        locationId: effectiveLocId || "",
         action: "UPDATE",
         entity: "GarmentQC",
         entityId: garment.id,

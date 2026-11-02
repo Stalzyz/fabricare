@@ -16,6 +16,10 @@ type Garment = {
   serviceKey: string;
   colour?: string | null;
   brand?: string | null;
+  originLocationId?: string | null;
+  custodyState?: string | null;
+  custodyLocationId?: string | null;
+  custodyManifestId?: string | null;
   declaredDamage?: string | null;
   productionStage: "RECEIVED" | "IN_PROCESSING" | "QUALITY_CHECK" | "PACKED";
   reworkCount: number;
@@ -24,6 +28,7 @@ type Garment = {
     id: string;
     orderNumber: string;
     isExpress: boolean;
+    originLocationId?: string | null;
     customer: { name: string; mobile: string };
   };
 };
@@ -91,6 +96,9 @@ export default function FactoryPage() {
   const [qcReason, setQcReason] = useState(REWORK_REASONS[0].key);
   const [qcNote, setQcNote] = useState("");
   const [activeGarmentDetail, setActiveGarmentDetail] = useState<any | null>(null);
+  const [allLocations, setAllLocations] = useState<any[]>([]);
+  const [qcView, setQcView] = useState<"pending" | "packed">("pending");
+  const [creatingManifestLoc, setCreatingManifestLoc] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -101,6 +109,7 @@ export default function FactoryPage() {
       .then((d) => {
         const facs = (d.locations ?? []).filter((l: any) => l.locationType === "FACTORY");
         setFactories(facs);
+        setAllLocations(d.locations ?? []);
         if (facs.length > 0) setFactoryId(facs[0].id);
       })
       .catch(() => {});
@@ -116,7 +125,7 @@ export default function FactoryPage() {
     setLoading(true);
     try {
       const [stageRes, metRes] = await Promise.all([
-        fetch(`/api/factory/stages?locationId=${factoryId}${tab === "qc" ? "&stage=QUALITY_CHECK" : ""}`),
+        fetch(`/api/factory/stages?locationId=${factoryId}`),
         fetch(`/api/factory/metrics?locationId=${factoryId}`),
       ]);
       if (stageRes.ok) {
@@ -131,6 +140,64 @@ export default function FactoryPage() {
       setStatusMsg({ text: "Could not load factory updates", error: true });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCreateDispatchManifest(destLocId: string, destLocName: string) {
+    if (!factoryId) return;
+    setCreatingManifestLoc(destLocId);
+    setStatusMsg(null);
+
+    const targetGarments = garments.filter(
+      (g) =>
+        g.productionStage === "PACKED" &&
+        (g.originLocationId === destLocId || g.order?.originLocationId === destLocId) &&
+        !g.custodyManifestId
+    );
+
+    if (targetGarments.length === 0) {
+      setStatusMsg({ text: `No unassigned packed garments found for ${destLocName}`, error: true });
+      setCreatingManifestLoc(null);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/manifests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "DISPATCH",
+          fromLocationId: factoryId,
+          toLocationId: destLocId,
+          garmentIds: targetGarments.map((g) => g.id),
+        }),
+      });
+
+      const d = await res.json();
+      if (!res.ok) {
+        setStatusMsg({ text: d.error || "Failed to create dispatch manifest", error: true });
+      } else {
+        const manifest = d.manifest;
+        try {
+          await fetch(`/api/manifests/${manifest.id}/pack`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              scans: targetGarments.map((g) => g.tagCode),
+            }),
+          });
+        } catch {}
+
+        setStatusMsg({
+          text: `Created manifest ${manifest.number} (${targetGarments.length} garments) for ${destLocName}! Ready in Delivery module.`,
+          error: false,
+        });
+        refreshData();
+      }
+    } catch {
+      setStatusMsg({ text: "Error creating dispatch manifest", error: true });
+    } finally {
+      setCreatingManifestLoc(null);
     }
   }
 
@@ -274,8 +341,10 @@ export default function FactoryPage() {
         body: JSON.stringify({
           locationId: factoryId,
           garmentId: qcGarment.id,
+          decision: action,
           action,
-          reworkReason: action === "REWORK" ? qcReason : undefined,
+          reason: action === "REWORK" ? qcReason : undefined,
+          note: action === "REWORK" ? qcNote : undefined,
           notes: action === "REWORK" ? qcNote : undefined,
         }),
       });
@@ -847,194 +916,343 @@ export default function FactoryPage() {
         )}
 
         {/* TAB 2: QC STATION */}
-        {tab === "qc" && (
-          <div>
-            <CameraBarcodeScanner
-              onScan={handleQcScan}
-              placeholder="Scan garment tag to inspect and approve/rework"
-              availableTags={garments.filter((g) => g.productionStage === "QUALITY_CHECK").map((g) => ({ tagCode: g.tagCode, label: `${g.garmentType} • ${g.order.orderNumber}` }))}
-            />
+        {tab === "qc" && (() => {
+          const pendingQc = garments.filter((g) => g.productionStage === "QUALITY_CHECK");
+          const packedGarments = garments.filter((g) => g.productionStage === "PACKED");
 
-            <div
-              style={{
-                backgroundColor: colors.card,
-                padding: 24,
-                borderRadius: 10,
-                border: `1px solid ${colors.border}`,
-              }}
-            >
-              <h2 style={{ fontSize: 16, fontWeight: 600, marginTop: 0, marginBottom: 16 }}>
-                Garments Awaiting Quality Inspection
-              </h2>
+          return (
+            <div>
+              <CameraBarcodeScanner
+                onScan={handleQcScan}
+                placeholder="Scan garment tag to inspect and approve/rework"
+                availableTags={(qcView === "pending" ? pendingQc : packedGarments).map((g) => ({
+                  tagCode: g.tagCode,
+                  label: `${g.garmentType} • ${g.order?.orderNumber || "No Order"}`,
+                }))}
+              />
 
-              {garments.filter((g) => g.productionStage === "QUALITY_CHECK").length === 0 ? (
-                <div style={{ textAlign: "center", color: colors.textMuted, padding: 60 }}>
-                  <div style={{ marginBottom: 8, color: colors.success }}>
-                    <Icons.CheckCircle size={32} />
-                  </div>
-                  All caught up! No garments currently pending QC inspection.
+              <div
+                style={{
+                  backgroundColor: colors.card,
+                  padding: 24,
+                  borderRadius: 10,
+                  border: `1px solid ${colors.border}`,
+                }}
+              >
+                {/* QC Sub-Tabs */}
+                <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap" }}>
+                  <button
+                    onClick={() => setQcView("pending")}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: 6,
+                      border: qcView === "pending" ? `1px solid ${colors.accent}` : `1px solid ${colors.border}`,
+                      background: qcView === "pending" ? colors.accentBg : colors.cardSubtle,
+                      color: qcView === "pending" ? colors.accent : colors.textSecondary,
+                      fontWeight: qcView === "pending" ? 600 : 500,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    <Icons.AlertCircle size={15} />
+                    <span>Pending Inspection ({pendingQc.length})</span>
+                  </button>
+                  <button
+                    onClick={() => setQcView("packed")}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: 6,
+                      border: qcView === "packed" ? `1px solid ${colors.success}` : `1px solid ${colors.border}`,
+                      background: qcView === "packed" ? colors.successLight : colors.cardSubtle,
+                      color: qcView === "packed" ? colors.success : colors.textSecondary,
+                      fontWeight: qcView === "packed" ? 600 : 500,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    <Icons.CheckCircle size={15} />
+                    <span>Packed & Approved for Dispatch ({packedGarments.length})</span>
+                  </button>
                 </div>
-              ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
-                  {garments
-                    .filter((g) => g.productionStage === "QUALITY_CHECK")
-                    .map((g) => (
-                      <div
-                        key={g.id}
-                        style={{
-                          backgroundColor: colors.cardSubtle,
-                          padding: 16,
-                          borderRadius: 8,
-                          border: `1px solid ${colors.border}`,
-                          display: "flex",
-                          flexDirection: "column",
-                          justifyContent: "space-between",
-                        }}
-                      >
-                        <div>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span style={{ fontWeight: 700, fontFamily: "monospace", color: colors.accent, fontSize: 14 }}>
-                              {g.tagCode}
-                            </span>
-                            {g.order.isExpress && (
-                              <span style={{ background: colors.danger, color: "#fff", padding: "2px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
-                                EXPRESS
+
+                {qcView === "pending" ? (
+                  pendingQc.length === 0 ? (
+                    <div style={{ textAlign: "center", color: colors.textMuted, padding: 60 }}>
+                      <div style={{ marginBottom: 8, color: colors.success }}>
+                        <Icons.CheckCircle size={32} />
+                      </div>
+                      All caught up! No garments currently pending QC inspection.
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
+                      {pendingQc.map((g) => (
+                        <div
+                          key={g.id}
+                          style={{
+                            backgroundColor: colors.cardSubtle,
+                            padding: 16,
+                            borderRadius: 8,
+                            border: `1px solid ${colors.border}`,
+                            display: "flex",
+                            flexDirection: "column",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <span style={{ fontWeight: 700, fontFamily: "monospace", color: colors.accent, fontSize: 14 }}>
+                                {g.tagCode}
                               </span>
+                              {g.order?.isExpress && (
+                                <span style={{ background: colors.danger, color: "#fff", padding: "2px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
+                                  EXPRESS
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6 }}>
+                              {g.garmentType} — {g.serviceKey}
+                            </div>
+                            <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
+                              Order: {g.order?.orderNumber} ({g.order?.customer?.name})
+                            </div>
+                            {g.colour && <div style={{ fontSize: 12, color: colors.textSecondary }}>Colour: {g.colour}</div>}
+                            {g.declaredDamage && (
+                              <div style={{ marginTop: 8, background: colors.warningLight, border: `1px solid ${colors.warning}`, color: colors.warning, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
+                                Known damage: {g.declaredDamage}
+                              </div>
+                            )}
+                            {g.reworkCount > 0 && (
+                              <div style={{ marginTop: 8, background: colors.dangerLight, border: `1px solid ${colors.danger}`, color: colors.danger, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
+                                Prior rework: {g.lastQcNote}
+                              </div>
                             )}
                           </div>
-                          <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6 }}>
-                            {g.garmentType} — {g.serviceKey}
-                          </div>
-                          <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
-                            Order: {g.order.orderNumber} ({g.order.customer.name})
-                          </div>
-                          {g.colour && <div style={{ fontSize: 12, color: colors.textSecondary }}>Colour: {g.colour}</div>}
-                          {g.declaredDamage && (
-                            <div style={{ marginTop: 8, background: colors.warningLight, border: `1px solid ${colors.warning}`, color: colors.warning, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
-                              Known damage: {g.declaredDamage}
-                            </div>
-                          )}
-                          {g.reworkCount > 0 && (
-                            <div style={{ marginTop: 8, background: colors.dangerLight, border: `1px solid ${colors.danger}`, color: colors.danger, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
-                              Prior rework: {g.lastQcNote}
-                            </div>
-                          )}
-                        </div>
 
-                        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-                          <button
-                            onClick={() => {
-                              setQcGarment(g);
-                              handleQc("PASS");
-                            }}
-                            style={{
-                              flex: 1,
-                              padding: "8px",
-                              background: colors.success,
-                              color: "#fff",
-                              border: "none",
-                              borderRadius: 6,
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              fontSize: 12,
-                              fontFamily: "inherit",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <Icons.Check size={14} />
-                            <span>Pass to Packing</span>
-                          </button>
-                          <button
-                            onClick={() => setQcGarment(g)}
-                            style={{
-                              flex: 1,
-                              padding: "8px",
-                              background: colors.danger,
-                              color: "#fff",
-                              border: "none",
-                              borderRadius: 6,
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              fontSize: 12,
-                              fontFamily: "inherit",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <Icons.Close size={14} />
-                            <span>Rework</span>
-                          </button>
+                          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                            <button
+                              onClick={() => {
+                                setQcGarment(g);
+                                handleQc("PASS");
+                              }}
+                              style={{
+                                flex: 1,
+                                padding: "8px",
+                                background: colors.success,
+                                color: "#fff",
+                                border: "none",
+                                borderRadius: 6,
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                fontSize: 12,
+                                fontFamily: "inherit",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Icons.Check size={14} />
+                              <span>Pass to Packing</span>
+                            </button>
+                            <button
+                              onClick={() => setQcGarment(g)}
+                              style={{
+                                flex: 1,
+                                padding: "8px",
+                                background: colors.danger,
+                                color: "#fff",
+                                border: "none",
+                                borderRadius: 6,
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                fontSize: 12,
+                                fontFamily: "inherit",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Icons.Close size={14} />
+                              <span>Rework</span>
+                            </button>
+                          </div>
                         </div>
+                      ))}
+                    </div>
+                  )
+                ) : (
+                  /* PACKED GARMENTS VIEW */
+                  packedGarments.length === 0 ? (
+                    <div style={{ textAlign: "center", color: colors.textMuted, padding: 60 }}>
+                      <div style={{ marginBottom: 8, color: colors.textMuted }}>
+                        <Icons.Package size={32} />
                       </div>
-                    ))}
+                      No packed garments currently at facility. Complete QC inspection to move garments to Packed stage.
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
+                      {packedGarments.map((g) => {
+                        const destLocId = g.originLocationId || g.order?.originLocationId;
+                        const destLoc = allLocations.find((l) => l.id === destLocId);
+                        const isManifested = !!g.custodyManifestId;
+
+                        return (
+                          <div
+                            key={g.id}
+                            style={{
+                              backgroundColor: colors.cardSubtle,
+                              padding: 16,
+                              borderRadius: 8,
+                              border: `1px solid ${colors.border}`,
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                            }}
+                          >
+                            <div>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <span style={{ fontWeight: 700, fontFamily: "monospace", color: colors.accent, fontSize: 14 }}>
+                                  {g.tagCode}
+                                </span>
+                                <span
+                                  style={{
+                                    background: colors.successLight,
+                                    color: colors.success,
+                                    border: `1px solid ${colors.success}`,
+                                    padding: "2px 8px",
+                                    borderRadius: 4,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                >
+                                  <Icons.Check size={11} />
+                                  <span>PACKED</span>
+                                </span>
+                              </div>
+
+                              <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6 }}>
+                                {g.garmentType} — {g.serviceKey}
+                              </div>
+
+                              <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
+                                Order: {g.order?.orderNumber} ({g.order?.customer?.name})
+                              </div>
+
+                              {g.colour && <div style={{ fontSize: 12, color: colors.textSecondary }}>Colour: {g.colour}</div>}
+
+                              <div style={{ marginTop: 8, fontSize: 12, color: colors.textSecondary }}>
+                                Destination Store: <strong>{destLoc ? `${destLoc.name} (${destLoc.code})` : "Pickup Point"}</strong>
+                              </div>
+
+                              <div style={{ marginTop: 6, fontSize: 11, color: isManifested ? colors.accent : colors.success }}>
+                                {isManifested ? "Assigned to Outbound Manifest" : "Ready for Van Dispatch"}
+                              </div>
+                            </div>
+
+                            <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                              <button
+                                onClick={() => setQcGarment(g)}
+                                style={{
+                                  flex: 1,
+                                  padding: "8px",
+                                  background: colors.card,
+                                  color: colors.danger,
+                                  border: `1px solid ${colors.border}`,
+                                  borderRadius: 6,
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  fontSize: 12,
+                                  fontFamily: "inherit",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  gap: 4,
+                                }}
+                              >
+                                <Icons.Refresh size={13} />
+                                <span>Re-inspect / Rework</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
+              </div>
+
+              {/* QC Rework Modal */}
+              {qcGarment && (
+                <div
+                  style={{
+                    position: "fixed",
+                    inset: 0,
+                    background: "rgba(0,0,0,0.6)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: 20,
+                    zIndex: 999,
+                  }}
+                >
+                  <div role="dialog" aria-modal="true" aria-label="Flag Garment for Rework" style={{ background: colors.card, padding: 24, borderRadius: 8, maxWidth: 460, width: "100%", border: `1px solid ${colors.border}` }}>
+                    <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 600, color: colors.danger }}>Flag Garment for Rework</h3>
+                    <p style={{ fontSize: 13, color: colors.textSecondary }}>
+                      Tag: <strong>{qcGarment.tagCode}</strong> ({qcGarment.garmentType})
+                    </p>
+
+                    <label style={{ display: "block", marginBottom: 6, fontSize: 12, color: colors.textMuted }}>Rework Reason:</label>
+                    <select
+                      value={qcReason}
+                      onChange={(e) => setQcReason(e.target.value)}
+                      style={{ width: "100%", padding: 10, background: colors.cardSubtle, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 6, marginBottom: 16, fontSize: 13, outline: "none" }}
+                    >
+                      {REWORK_REASONS.map((r) => (
+                        <option key={r.key} value={r.key}>{r.label}</option>
+                      ))}
+                    </select>
+
+                    <label style={{ display: "block", marginBottom: 6, fontSize: 12, color: colors.textMuted }}>Specific Notes for Wash/Iron Operator:</label>
+                    <textarea
+                      rows={3}
+                      value={qcNote}
+                      onChange={(e) => setQcNote(e.target.value)}
+                      placeholder="e.g. Stain still visible near left pocket, re-treat and press"
+                      style={{ width: "100%", padding: 10, background: colors.cardSubtle, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 6, marginBottom: 20, fontSize: 13, boxSizing: "border-box", outline: "none", resize: "vertical" }}
+                    />
+
+                    <div style={{ display: "flex", gap: 10 }}>
+                      <button
+                        onClick={() => setQcGarment(null)}
+                        style={{ flex: 1, padding: 10, background: colors.cardSubtle, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: 500 }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={() => handleQc("REWORK")}
+                        style={{ flex: 1, padding: 10, background: colors.danger, color: "#fff", border: "none", borderRadius: 6, fontWeight: 600, cursor: "pointer", fontSize: 13 }}
+                      >
+                        Send Back to Wash
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
-
-            {/* QC Rework Modal */}
-            {qcGarment && (
-              <div
-                style={{
-                  position: "fixed",
-                  inset: 0,
-                  background: "rgba(0,0,0,0.6)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: 20,
-                  zIndex: 999,
-                }}
-              >
-                <div role="dialog" aria-modal="true" aria-label="Flag Garment for Rework" style={{ background: colors.card, padding: 24, borderRadius: 8, maxWidth: 460, width: "100%", border: `1px solid ${colors.border}` }}>
-                  <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 600, color: colors.danger }}>Flag Garment for Rework</h3>
-                  <p style={{ fontSize: 13, color: colors.textSecondary }}>
-                    Tag: <strong>{qcGarment.tagCode}</strong> ({qcGarment.garmentType})
-                  </p>
-
-                  <label style={{ display: "block", marginBottom: 6, fontSize: 12, color: colors.textMuted }}>Rework Reason:</label>
-                  <select
-                    value={qcReason}
-                    onChange={(e) => setQcReason(e.target.value)}
-                    style={{ width: "100%", padding: 10, background: colors.cardSubtle, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 6, marginBottom: 16, fontSize: 13, outline: "none" }}
-                  >
-                    {REWORK_REASONS.map((r) => (
-                      <option key={r.key} value={r.key}>{r.label}</option>
-                    ))}
-                  </select>
-
-                  <label style={{ display: "block", marginBottom: 6, fontSize: 12, color: colors.textMuted }}>Specific Notes for Wash/Iron Operator:</label>
-                  <textarea
-                    rows={3}
-                    value={qcNote}
-                    onChange={(e) => setQcNote(e.target.value)}
-                    placeholder="e.g. Stain still visible near left pocket, re-treat and press"
-                    style={{ width: "100%", padding: 10, background: colors.cardSubtle, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 6, marginBottom: 20, fontSize: 13, boxSizing: "border-box", outline: "none", resize: "vertical" }}
-                  />
-
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <button
-                      onClick={() => setQcGarment(null)}
-                      style={{ flex: 1, padding: 10, background: colors.cardSubtle, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: 500 }}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={() => handleQc("REWORK")}
-                      style={{ flex: 1, padding: 10, background: colors.danger, color: "#fff", border: "none", borderRadius: 6, fontWeight: 600, cursor: "pointer", fontSize: 13 }}
-                    >
-                      Send Back to Wash
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+          );
+        })()}
 
         {/* TAB 3: OVERVIEW & DISPATCH STAGING */}
         {tab === "overview" && (
@@ -1061,15 +1279,42 @@ export default function FactoryPage() {
                       borderRadius: 6,
                       border: `1px solid ${colors.border}`,
                       marginBottom: 8,
+                      flexWrap: "wrap",
+                      gap: 10,
                     }}
                   >
                     <div>
                       <div style={{ fontWeight: 600, fontSize: 14 }}>{d.locationName}</div>
                       <div style={{ fontSize: 11, color: colors.textMuted }}>Code: {d.locationCode}</div>
                     </div>
-                    <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 18, fontWeight: 700, color: colors.success }}>{d.readyGarments}</div>
-                      <div style={{ fontSize: 10, color: colors.textMuted }}>Garments Packed</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: colors.success }}>{d.readyGarments}</div>
+                        <div style={{ fontSize: 10, color: colors.textMuted }}>Garments Packed</div>
+                      </div>
+                      {d.readyGarments > 0 && (
+                        <button
+                          onClick={() => handleCreateDispatchManifest(d.locationId, d.locationName)}
+                          disabled={creatingManifestLoc === d.locationId}
+                          style={{
+                            padding: "6px 12px",
+                            background: colors.accent,
+                            color: "#fff",
+                            border: "none",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontFamily: "inherit",
+                          }}
+                        >
+                          <Icons.Truck size={14} />
+                          <span>{creatingManifestLoc === d.locationId ? "Staging..." : "Create Dispatch"}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))

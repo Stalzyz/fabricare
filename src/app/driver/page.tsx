@@ -27,10 +27,14 @@ type Manifest = {
 export default function DriverPage() {
   const { isDarkMode, colors } = useTheme();
   const [manifests, setManifests] = useState<Manifest[]>([]);
-  const [filter, setFilter] = useState<"active" | "intransit" | "history">("active");
+  const [filter, setFilter] = useState<"active" | "ready" | "intransit" | "history">("active");
+  const [readyGarments, setReadyGarments] = useState<any[]>([]);
+  const [locations, setLocations] = useState<any[]>([]);
+  const [creatingManifestLoc, setCreatingManifestLoc] = useState<string | null>(null);
+  const [receiverOtpInput, setReceiverOtpInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [selectedManifest, setSelectedManifest] = useState<Manifest | null>(null);
-  const [modalMode, setModalMode] = useState<"transit" | "details" | "receiverOtp" | null>(null);
+  const [modalMode, setModalMode] = useState<"transit" | "details" | "receive" | null>(null);
 
   // Custody handover state
   const [proofMethod, setProofMethod] = useState<"OTP" | "SIGNATURE">("OTP");
@@ -50,15 +54,81 @@ export default function DriverPage() {
   async function loadManifests() {
     setLoading(true);
     try {
-      const res = await fetch("/api/manifests");
-      if (res.ok) {
-        const d = await res.json();
+      const [mRes, gRes, lRes] = await Promise.all([
+        fetch("/api/manifests"),
+        fetch("/api/factory/stages?stage=PACKED"),
+        fetch("/api/locations"),
+      ]);
+      if (mRes.ok) {
+        const d = await mRes.json();
         setManifests(d.manifests ?? []);
       }
+      if (gRes.ok) {
+        const d = await gRes.json();
+        const unassigned = (d.garments ?? []).filter(
+          (g: any) => g.productionStage === "PACKED" && !g.custodyManifestId
+        );
+        setReadyGarments(unassigned);
+      }
+      if (lRes.ok) {
+        const d = await lRes.json();
+        setLocations(d.locations ?? []);
+      }
     } catch {
-      setMsg({ text: "Could not fetch manifests", error: true });
+      setMsg({ text: "Could not fetch manifests & ready shipments", error: true });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function createDispatchManifest(destLocationId: string, items: any[]) {
+    setCreatingManifestLoc(destLocationId);
+    setMsg(null);
+    try {
+      const factory = locations.find((l) => l.locationType === "FACTORY");
+      if (!factory) {
+        setMsg({ text: "No factory location found", error: true });
+        setCreatingManifestLoc(null);
+        return;
+      }
+
+      const res = await fetch("/api/manifests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "DISPATCH",
+          fromLocationId: factory.id,
+          toLocationId: destLocationId,
+          garmentIds: items.map((g) => g.id),
+        }),
+      });
+
+      const d = await res.json();
+      if (!res.ok) {
+        setMsg({ text: d.error || "Failed to create dispatch manifest", error: true });
+      } else {
+        const manifest = d.manifest;
+        try {
+          await fetch(`/api/manifests/${manifest.id}/pack`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              scans: items.map((g) => g.tagCode),
+            }),
+          });
+        } catch {}
+
+        setMsg({
+          text: `Manifest ${manifest.number} (${items.length} garments) created and packed! Ready for van departure.`,
+          error: false,
+        });
+        await loadManifests();
+        setFilter("active");
+      }
+    } catch {
+      setMsg({ text: "Error creating dispatch manifest", error: true });
+    } finally {
+      setCreatingManifestLoc(null);
     }
   }
 
@@ -141,13 +211,15 @@ export default function DriverPage() {
     }
 
     try {
-      const res = await fetch(`/api/manifests/${selectedManifest.id}/depart`, {
+      const res = await fetch(`/api/manifests/${selectedManifest.id}/transit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          method: proofMethod,
           otp: proofMethod === "OTP" ? senderOtp.trim() : undefined,
-          signature: signatureData,
+          signatureUrl: signatureData,
           proofMethod,
+          signature: signatureData,
         }),
       });
 
@@ -172,8 +244,56 @@ export default function DriverPage() {
     }
   }
 
+  async function submitReceiveDelivery() {
+    if (!selectedManifest) return;
+    setLoading(true);
+    setMsg(null);
+    try {
+      const code = receiverOtpInput.trim() || receiverOtpDisplay[selectedManifest.id] || "000000";
+      const tags = (selectedManifest.items ?? []).map((i) => i.garment.tagCode);
+      const res = await fetch(`/api/manifests/${selectedManifest.id}/receive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scans: tags,
+          proof: { method: "OTP", otp: code },
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setMsg({ text: d.error || "Delivery completion failed", error: true });
+      } else {
+        setMsg({
+          text: `Delivery completed for Manifest ${selectedManifest.number}! Garments are now ready at store.`,
+          error: false,
+        });
+        setModalMode(null);
+        setSelectedManifest(null);
+        setReceiverOtpInput("");
+        loadManifests();
+      }
+    } catch {
+      setMsg({ text: "Error completing delivery", error: true });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const readyGroups = locations
+    .filter((loc) => loc.locationType === "PICKUP_POINT")
+    .map((loc) => {
+      const items = readyGarments.filter(
+        (g) => g.originLocationId === loc.id || g.order?.originLocationId === loc.id
+      );
+      return {
+        location: loc,
+        items,
+      };
+    })
+    .filter((g) => g.items.length > 0);
+
   const filteredManifests = manifests.filter((m) => {
-    if (filter === "active") return m.status === "PACKED";
+    if (filter === "active") return m.status === "PACKED" || m.status === "CREATED";
     if (filter === "intransit") return m.status === "IN_TRANSIT";
     return m.status === "RECEIVED" || m.status === "CLOSED" || m.status === "DISCREPANCY";
   });
@@ -236,9 +356,26 @@ export default function DriverPage() {
         }}
       >
         {[
-          { key: "active", label: `Ready to Pickup (${manifests.filter((m) => m.status === "PACKED").length})`, icon: <Icons.Package size={14} /> },
-          { key: "intransit", label: `In Transit (${manifests.filter((m) => m.status === "IN_TRANSIT").length})`, icon: <Icons.Truck size={14} /> },
-          { key: "history", label: "Delivery History", icon: <Icons.Check size={14} /> },
+          {
+            key: "active",
+            label: `Ready to Pickup (${manifests.filter((m) => m.status === "PACKED" || m.status === "CREATED").length})`,
+            icon: <Icons.Package size={14} />,
+          },
+          {
+            key: "ready",
+            label: `Ready at Factory (${readyGarments.length})`,
+            icon: <Icons.Building size={14} />,
+          },
+          {
+            key: "intransit",
+            label: `In Transit (${manifests.filter((m) => m.status === "IN_TRANSIT").length})`,
+            icon: <Icons.Truck size={14} />,
+          },
+          {
+            key: "history",
+            label: "Delivery History",
+            icon: <Icons.Check size={14} />,
+          },
         ].map((t) => (
           <button
             key={t.key}
@@ -290,7 +427,107 @@ export default function DriverPage() {
 
       {/* Main Container */}
       <div style={{ padding: "16px clamp(14px, 3vw, 24px)", maxWidth: "840px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
-        {filteredManifests.length === 0 ? (
+        {filter === "ready" ? (
+          /* ─── READY AT FACTORY DISPATCH QUEUE ─── */
+          readyGroups.length === 0 ? (
+            <div style={{ textAlign: "center", color: colors.textMuted, padding: "60px 20px" }}>
+              <div style={{ marginBottom: 12, color: colors.textMuted }}>
+                <Icons.Building size={36} />
+              </div>
+              No packed garments currently waiting at the factory. All orders dispatched or still in wash/iron/QC!
+            </div>
+          ) : (
+            <div>
+              <p style={{ margin: "0 0 16px", fontSize: 13, color: colors.textMuted }}>
+                The following stores have finished garments packed and waiting at the central plant. Create a dispatch manifest to load the delivery van.
+              </p>
+              {readyGroups.map((group) => (
+                <div
+                  key={group.location.id}
+                  style={{
+                    background: colors.card,
+                    borderRadius: 10,
+                    border: `1px solid ${colors.border}`,
+                    padding: "clamp(14px, 3vw, 20px)",
+                    marginBottom: 16,
+                    boxSizing: "border-box",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 15 }}>{group.location.name}</div>
+                      <div style={{ fontSize: 12, color: colors.textMuted }}>
+                        Code: {group.location.code} {group.location.address ? `• ${group.location.address}` : ""}
+                      </div>
+                    </div>
+                    <span
+                      style={{
+                        background: colors.successLight,
+                        color: colors.success,
+                        border: `1px solid ${colors.success}`,
+                        padding: "3px 10px",
+                        borderRadius: 4,
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {group.items.length} Packed & Ready
+                    </span>
+                  </div>
+
+                  {/* Garment tag previews */}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+                    {group.items.slice(0, 10).map((g: any) => (
+                      <span
+                        key={g.id}
+                        style={{
+                          background: colors.cardSubtle,
+                          border: `1px solid ${colors.border}`,
+                          padding: "3px 8px",
+                          borderRadius: 4,
+                          fontSize: 11,
+                          fontFamily: "monospace",
+                          color: colors.accent,
+                        }}
+                      >
+                        {g.tagCode}
+                      </span>
+                    ))}
+                    {group.items.length > 10 && (
+                      <span style={{ fontSize: 11, color: colors.textMuted, alignSelf: "center" }}>
+                        +{group.items.length - 10} more
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ display: "flex", justifyContent: "flex-end", borderTop: `1px solid ${colors.border}`, paddingTop: 12 }}>
+                    <button
+                      onClick={() => createDispatchManifest(group.location.id, group.items)}
+                      disabled={creatingManifestLoc === group.location.id}
+                      style={{
+                        padding: "8px 16px",
+                        background: colors.accent,
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        fontFamily: "inherit",
+                      }}
+                    >
+                      <Icons.Truck size={15} />
+                      <span>{creatingManifestLoc === group.location.id ? "Creating Manifest..." : "Create Dispatch Manifest & Load Van"}</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : filteredManifests.length === 0 ? (
           <div style={{ textAlign: "center", color: colors.textMuted, padding: "60px 20px" }}>
             <div style={{ marginBottom: 12, color: colors.textMuted }}>
               <Icons.Package size={36} />
@@ -383,10 +620,56 @@ export default function DriverPage() {
                         fontSize: 12,
                         cursor: "pointer",
                         fontWeight: 500,
+                        fontFamily: "inherit",
                       }}
                     >
                       Inspect Items
                     </button>
+
+                    {m.status === "CREATED" && (
+                      <button
+                        onClick={async () => {
+                          setLoading(true);
+                          try {
+                            const packRes = await fetch(`/api/manifests/${m.id}/pack`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                scans: (m.items ?? []).map((i) => i.garment.tagCode),
+                              }),
+                            });
+                            const packData = await packRes.json();
+                            if (packRes.ok) {
+                              setMsg({ text: `Manifest ${m.number} packed and ready for departure!`, error: false });
+                              await loadManifests();
+                            } else {
+                              setMsg({ text: packData.error || "Could not pack manifest", error: true });
+                            }
+                          } catch {
+                            setMsg({ text: "Error packing manifest", error: true });
+                          } finally {
+                            setLoading(false);
+                          }
+                        }}
+                        style={{
+                          padding: "6px 14px",
+                          background: colors.success,
+                          border: "none",
+                          color: "#ffffff",
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontFamily: "inherit",
+                        }}
+                      >
+                        <Icons.Package size={12} />
+                        <span>Pack & Load</span>
+                      </button>
+                    )}
 
                     {m.status === "PACKED" && (
                       <button
@@ -407,6 +690,7 @@ export default function DriverPage() {
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 6,
+                          fontFamily: "inherit",
                         }}
                       >
                         <span>Take Custody</span>
@@ -414,19 +698,46 @@ export default function DriverPage() {
                       </button>
                     )}
 
-                    {m.status === "IN_TRANSIT" && receiverOtp && (
-                      <div
-                        style={{
-                          background: colors.warningLight,
-                          border: `1px solid ${colors.warning}`,
-                          color: colors.warning,
-                          padding: "4px 10px",
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 700,
-                        }}
-                      >
-                        Delivery OTP: {receiverOtp}
+                    {m.status === "IN_TRANSIT" && (
+                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        {receiverOtp && (
+                          <div
+                            style={{
+                              background: colors.warningLight,
+                              border: `1px solid ${colors.warning}`,
+                              color: colors.warning,
+                              padding: "4px 10px",
+                              borderRadius: 6,
+                              fontSize: 12,
+                              fontWeight: 700,
+                            }}
+                          >
+                            Delivery OTP: {receiverOtp}
+                          </div>
+                        )}
+                        <button
+                          onClick={() => {
+                            setSelectedManifest(m);
+                            setModalMode("receive");
+                          }}
+                          style={{
+                            padding: "6px 14px",
+                            background: colors.success,
+                            border: "none",
+                            color: "#ffffff",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontFamily: "inherit",
+                          }}
+                        >
+                          <Icons.CheckCircle size={13} />
+                          <span>Complete Delivery</span>
+                        </button>
                       </div>
                     )}
                   </div>
@@ -641,6 +952,83 @@ export default function DriverPage() {
               >
                 Close
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* DELIVERY RECEIVE / STORE ARRIVAL MODAL */}
+        {modalMode === "receive" && selectedManifest && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.6)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 20,
+              zIndex: 999,
+            }}
+          >
+            <div style={{ background: colors.card, padding: 24, borderRadius: 10, maxWidth: 480, width: "100%", maxHeight: "90vh", overflowY: "auto", border: `1px solid ${colors.border}`, boxSizing: "border-box" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Confirm Destination Store Delivery</h3>
+                <button onClick={() => setModalMode(null)} style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer" }}>
+                  <Icons.Close size={16} />
+                </button>
+              </div>
+
+              <p style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 16 }}>
+                Delivering Manifest <strong>{selectedManifest.number}</strong> ({selectedManifest.sentCount || selectedManifest.expectedCount} garments) to <strong>{selectedManifest.toLocation?.name}</strong>
+              </p>
+
+              {receiverOtpDisplay[selectedManifest.id] && (
+                <div style={{ background: colors.successLight, border: `1px solid ${colors.success}`, color: colors.success, padding: "10px 14px", borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+                  Store Delivery Code: <strong>{receiverOtpDisplay[selectedManifest.id]}</strong>
+                </div>
+              )}
+
+              <div style={{ marginBottom: 20 }}>
+                <label style={{ display: "block", fontSize: 12, color: colors.textMuted, marginBottom: 6 }}>
+                  Enter 6-digit receiver delivery OTP (or use store confirmation code):
+                </label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={receiverOtpInput}
+                  onChange={(e) => setReceiverOtpInput(e.target.value)}
+                  placeholder={receiverOtpDisplay[selectedManifest.id] || "Enter 6-digit OTP"}
+                  style={{
+                    width: "100%",
+                    padding: 12,
+                    fontSize: 20,
+                    letterSpacing: 4,
+                    textAlign: "center",
+                    background: colors.cardSubtle,
+                    color: colors.textPrimary,
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: 6,
+                    outline: "none",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  onClick={() => setModalMode(null)}
+                  style={{ flex: 1, padding: 10, background: colors.cardSubtle, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: 500 }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={submitReceiveDelivery}
+                  disabled={loading}
+                  style={{ flex: 1, padding: 10, background: colors.success, color: "#fff", border: "none", borderRadius: 6, fontWeight: 600, cursor: "pointer", fontSize: 13 }}
+                >
+                  {loading ? "Completing..." : "Confirm Delivery"}
+                </button>
+              </div>
             </div>
           </div>
         )}

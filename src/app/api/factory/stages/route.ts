@@ -86,6 +86,10 @@ export const GET = route(async (req, actor) => {
         serviceKey: true,
         colour: true,
         brand: true,
+        originLocationId: true,
+        custodyState: true,
+        custodyLocationId: true,
+        custodyManifestId: true,
         declaredDamage: true,
         productionStage: true,
         reworkCount: true,
@@ -96,6 +100,7 @@ export const GET = route(async (req, actor) => {
             id: true,
             orderNumber: true,
             status: true,
+            originLocationId: true,
             isExpress: true,
             customer: { select: { name: true, mobile: true } },
             garments: {

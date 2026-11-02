@@ -64,10 +64,10 @@ export function evaluateQc(
   evalData: QcEvaluation
 ): { ok: boolean; nextStage?: ProductionStage; reason?: string } {
   const stage = currentStage ?? "RECEIVED";
-  if (stage !== "QUALITY_CHECK") {
+  if (stage !== "QUALITY_CHECK" && stage !== "PACKED") {
     return {
       ok: false,
-      reason: `Garment must be in QUALITY_CHECK stage for inspection, currently in ${stage}`,
+      reason: `Garment must be in QUALITY_CHECK or PACKED stage for inspection, currently in ${stage}`,
     };
   }
 

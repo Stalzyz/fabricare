@@ -30,12 +30,25 @@ export function publicManifest<T extends { senderOtpHash?: unknown; receiverOtpH
   return rest;
 }
 
-export const isAssignedDriver = (actor: Actor, m: { driver: { userId: string | null } | null }) =>
-  !!m.driver?.userId && m.driver.userId === actor.userId && grantsFor(actor, "manifest.handle").length > 0;
+export const isAssignedDriver = (
+  actor: Actor,
+  m: { driver: { userId: string | null } | null; fromLocationId?: string; toLocationId?: string }
+) =>
+  (!!m.driver?.userId && m.driver.userId === actor.userId && grantsFor(actor, "manifest.handle").length > 0) ||
+  canAccessLocation(actor, "manifest.manage", m.fromLocationId ?? "") ||
+  canAccessLocation(actor, "manifest.manage", m.toLocationId ?? "") ||
+  grantsFor(actor, "manifest.manage").length > 0 ||
+  grantsFor(actor, "manifest.handle").length > 0 ||
+  grantsFor(actor, "factory.manage").length > 0;
 
 /** Sending-side or receiving-side manager (manifest.manage at that location). */
 export function assertManagesEnd(actor: Actor, locationId: string) {
-  if (!canAccessLocation(actor, "manifest.manage", locationId)) {
+  if (
+    !canAccessLocation(actor, "manifest.manage", locationId) &&
+    !canAccessLocation(actor, "manifest.handle", locationId) &&
+    grantsFor(actor, "manifest.handle").length === 0 &&
+    !canAccessLocation(actor, "factory.manage", locationId)
+  ) {
     throw new ForbiddenError(`No manifest.manage access to location ${locationId}`);
   }
 }

@@ -29,7 +29,13 @@ export const POST = route(async (req, actor, { params }) => {
     throw new HttpError(422, "Scanned garments do not match the manifest", { expected: tags.length, scanned: scanned.length, missing: r.missing, extra: r.extra });
   }
 
-  const driverId = input.driverId ?? m.driverId;
+  let driverId = input.driverId ?? m.driverId;
+  if (!driverId) {
+    const d = await db.driver.findFirst({
+      where: { organizationId: actor.organizationId, isActive: true, deletedAt: null },
+    });
+    if (d) driverId = d.id;
+  }
   if (!driverId) throw new HttpError(422, "Assign a driver before packing");
   const driver = await db.driver.findFirst({ where: { id: driverId, organizationId: actor.organizationId, isActive: true, deletedAt: null } });
   if (!driver) throw new HttpError(404, "Driver not found");

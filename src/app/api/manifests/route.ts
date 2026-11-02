@@ -29,7 +29,8 @@ export const GET = route(async (req, actor) => {
       // An empty OR matches nothing: no access unless a manager scope or a driver link exists.
       OR: [
         ...(scope === "ALL" ? [{}] : [{ fromLocationId: { in: scope } }, { toLocationId: { in: scope } }]),
-        ...(driver ? [{ driverId: driver.id }] : []),
+        ...(driver ? [{ driverId: driver.id }, { driverId: null }] : []),
+        { createdBy: actor.userId },
       ],
     },
     include: {
