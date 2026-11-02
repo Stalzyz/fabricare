@@ -248,19 +248,36 @@ export default function EditorialLandingPage() {
   // Legal Modal State
   const [legalModal, setLegalModal] = useState<"privacy" | "terms" | null>(null);
 
-  // Contact Form State
+  // Contact Form State (B2B First)
+  const [formType, setFormType] = useState<"B2B" | "RETAIL">("B2B");
   const [contactState, setContactState] = useState({
     name: "",
     mobile: "",
     email: "",
+    companyName: "",
+    industry: "Hotels & Hospitality",
+    estimatedVolume: "1,500 – 5,000 pcs / month",
+    services: [
+      "Commercial Linen & Bedding Care",
+      "Staff & Executive Uniform Pressing",
+    ] as string[],
+    cityZone: "Coimbatore Central / R.S. Puram",
     pickupPointId: "",
     service: "Wash & Fold",
     message: "",
     honeypot: "",
   });
+  const [proposalRef, setProposalRef] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Lock body scroll when mobile drawer is open
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.body.style.overflow = mobileDrawerOpen ? "hidden" : "";
+    }
+  }, [mobileDrawerOpen]);
 
   // Header scroll detection
   useEffect(() => {
@@ -371,12 +388,16 @@ export default function EditorialLandingPage() {
     );
   });
 
-  // Contact form submission
+  // Contact form submission (B2B First)
   async function handleSubmitContact(e: React.FormEvent) {
     e.preventDefault();
     if (contactState.honeypot) return; // Anti-spam bot trap
     if (!contactState.name.trim() || !contactState.mobile.trim() || !contactState.message.trim()) {
-      setSubmitError("Please provide your name, mobile number, and message.");
+      setSubmitError("Please provide your name, mobile number, and requirements.");
+      return;
+    }
+    if (formType === "B2B" && !contactState.companyName.trim()) {
+      setSubmitError("Please provide your company or establishment name.");
       return;
     }
 
@@ -391,29 +412,36 @@ export default function EditorialLandingPage() {
           name: contactState.name,
           mobile: contactState.mobile,
           email: contactState.email,
+          companyName: formType === "B2B" ? contactState.companyName : "",
+          industry: formType === "B2B" ? contactState.industry : "",
+          estimatedVolume: formType === "B2B" ? contactState.estimatedVolume : "",
+          services: formType === "B2B" ? contactState.services : [contactState.service],
+          cityZone: formType === "B2B" ? contactState.cityZone : "",
           pickupPointId: contactState.pickupPointId,
           service: contactState.service,
           message: contactState.message,
+          isB2B: formType === "B2B",
         }),
       });
 
       const d = await res.json();
       if (!res.ok) {
-        setSubmitError(d.error || "Failed to submit message. Please try again.");
+        setSubmitError(d.error || "Failed to submit inquiry. Please try again.");
       } else {
         setSubmitSuccess(true);
-        setContactState({
+        setProposalRef(d.proposalNumber || null);
+        setContactState((prev) => ({
+          ...prev,
           name: "",
           mobile: "",
           email: "",
-          pickupPointId: "",
-          service: "Wash & Fold",
+          companyName: "",
           message: "",
           honeypot: "",
-        });
+        }));
       }
     } catch {
-      setSubmitError("Network connection error. Please try again or call our nearest store.");
+      setSubmitError("Network connection error. Please try again or call our corporate desk.");
     } finally {
       setIsSubmitting(false);
     }
@@ -435,18 +463,18 @@ export default function EditorialLandingPage() {
           position: "sticky",
           top: 0,
           zIndex: 100,
-          backgroundColor: isScrolled ? TOKENS.ivory : "rgba(248, 247, 243, 0.94)",
+          backgroundColor: "#F8F7F3",
           backdropFilter: "blur(12px)",
-          borderBottom: `1px solid ${isScrolled ? TOKENS.border : "transparent"}`,
-          transition: "all 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-          padding: isScrolled ? "14px 0" : "20px 0",
+          borderBottom: `1px solid ${TOKENS.border}`,
+          transition: "padding 0.25s ease",
+          padding: isScrolled ? "12px 0" : "18px 0",
         }}
       >
         <div
           style={{
             maxWidth: 1440,
             margin: "0 auto",
-            padding: "0 clamp(20px, 4.5vw, 64px)",
+            padding: "0 clamp(16px, 4vw, 64px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -483,7 +511,7 @@ export default function EditorialLandingPage() {
                 marginTop: 4,
               }}
             >
-              Laundry & Dry Cleaning
+              Laundry &amp; Dry Cleaning
             </span>
           </Link>
 
@@ -501,10 +529,11 @@ export default function EditorialLandingPage() {
               { label: "How It Works", id: "how-it-works" },
               { label: "Locations", id: "locations" },
               { label: "About", id: "about" },
+              { label: "Commercial B2B", id: "contact" },
               { label: "Contact", id: "contact" },
             ].map((link) => (
               <button
-                key={link.id}
+                key={link.id + link.label}
                 onClick={() => scrollTo(link.id)}
                 className="fabricare-nav-link"
                 style={{
@@ -526,7 +555,7 @@ export default function EditorialLandingPage() {
           </nav>
 
           {/* Right Header Actions */}
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <Link
               href="/admin"
               style={{
@@ -572,9 +601,9 @@ export default function EditorialLandingPage() {
             </Link>
 
             <button
-              onClick={() => scrollTo("locations")}
+              onClick={() => scrollTo("contact")}
               style={{
-                padding: "10px 20px",
+                padding: "10px 18px",
                 borderRadius: 9999,
                 backgroundColor: TOKENS.forest,
                 color: TOKENS.white,
@@ -588,10 +617,11 @@ export default function EditorialLandingPage() {
                 gap: 8,
                 transition: "background-color 0.2s ease",
               }}
+              className="fabricare-hide-mobile"
               onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forestHover)}
               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forest)}
             >
-              <span>Find a Store</span>
+              <span>Get Proposal</span>
               <Icons.ArrowRight size={13} />
             </button>
 
@@ -601,9 +631,9 @@ export default function EditorialLandingPage() {
               className="fabricare-mobile-drawer-toggle"
               aria-label="Toggle navigation menu"
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 8,
+                width: 42,
+                height: 42,
+                borderRadius: 10,
                 border: `1px solid ${TOKENS.border}`,
                 backgroundColor: TOKENS.white,
                 color: TOKENS.charcoal,
@@ -613,123 +643,192 @@ export default function EditorialLandingPage() {
                 cursor: "pointer",
               }}
             >
-              {mobileDrawerOpen ? <Icons.Close size={18} /> : <Icons.Menu size={18} />}
+              {mobileDrawerOpen ? <Icons.Close size={20} /> : <Icons.Menu size={20} />}
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Slide-In Navigation Drawer */}
-        {mobileDrawerOpen && (
+      {/* ─── FULL VIEWPORT MOBILE NAVIGATION DRAWER (OUTSIDE HEADER TO PREVENT CLIPPING) ─── */}
+      {mobileDrawerOpen && (
+        <div
+          className="fabricare-mobile-drawer"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 99999,
+            backgroundColor: "#F8F7F3",
+            display: "flex",
+            flexDirection: "column",
+            overflowY: "auto",
+            WebkitOverflowScrolling: "touch",
+          }}
+        >
+          {/* Top Bar inside Drawer */}
           <div
             style={{
-              position: "fixed",
-              top: 70,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: TOKENS.ivory,
-              padding: "32px 24px",
               display: "flex",
-              flexDirection: "column",
+              alignItems: "center",
               justifyContent: "space-between",
-              zIndex: 99,
-              borderTop: `1px solid ${TOKENS.border}`,
+              padding: "18px 20px",
+              borderBottom: `1px solid ${TOKENS.border}`,
+              backgroundColor: "#F8F7F3",
+              position: "sticky",
+              top: 0,
+              zIndex: 10,
             }}
           >
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              {[
-                { label: "Services", id: "services" },
-                { label: "How It Works", id: "how-it-works" },
-                { label: "Multiple Pickup Points", id: "locations" },
-                { label: "About Fabricare", id: "about" },
-                { label: "Why Fabricare", id: "why-fabricare" },
-                { label: "FAQs", id: "faqs" },
-                { label: "Contact Us", id: "contact" },
-              ].map((link) => (
-                <button
-                  key={link.id}
-                  onClick={() => scrollTo(link.id)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    textAlign: "left",
-                    fontSize: 22,
-                    fontWeight: 600,
-                    color: TOKENS.charcoal,
-                    cursor: "pointer",
-                    padding: "8px 0",
-                    fontFamily: "inherit",
-                    borderBottom: `1px solid ${TOKENS.border}`,
-                  }}
-                >
-                  {link.label}
-                </button>
-              ))}
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <span
+                style={{
+                  fontSize: 20,
+                  fontWeight: 700,
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  color: TOKENS.forest,
+                  lineHeight: 1,
+                }}
+              >
+                FABRICARE
+              </span>
+              <span
+                style={{
+                  fontSize: 9,
+                  fontWeight: 600,
+                  letterSpacing: "0.22em",
+                  textTransform: "uppercase",
+                  color: TOKENS.charcoalMuted,
+                  marginTop: 4,
+                }}
+              >
+                Laundry &amp; Dry Cleaning
+              </span>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 24 }}>
-              <Link
-                href="/track"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  padding: "14px",
-                  borderRadius: 10,
-                  backgroundColor: TOKENS.white,
-                  color: TOKENS.charcoal,
-                  border: `1px solid ${TOKENS.border}`,
-                  textDecoration: "none",
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                <Icons.Search size={16} />
-                <span>Track Your Order</span>
-              </Link>
-              <Link
-                href="/admin"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  padding: "14px",
-                  borderRadius: 10,
-                  backgroundColor: TOKENS.forest,
-                  color: TOKENS.white,
-                  textDecoration: "none",
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                <Icons.Shield size={16} />
-                <span>Business Manager App</span>
-              </Link>
-              <Link
-                href="/pos"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  padding: "14px",
-                  borderRadius: 10,
-                  backgroundColor: TOKENS.white,
-                  color: TOKENS.charcoal,
-                  border: `1px solid ${TOKENS.border}`,
-                  textDecoration: "none",
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                <span>Counter POS Terminal</span>
-              </Link>
-            </div>
+            <button
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-label="Close navigation menu"
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 10,
+                border: `1px solid ${TOKENS.border}`,
+                backgroundColor: TOKENS.white,
+                color: TOKENS.charcoal,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <Icons.Close size={20} />
+            </button>
           </div>
-        )}
-      </header>
+
+          {/* Drawer Menu Links */}
+          <div style={{ padding: "24px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
+            {[
+              { label: "Our Services", id: "services" },
+              { label: "Commercial B2B Laundry", id: "contact" },
+              { label: "How It Works", id: "how-it-works" },
+              { label: "Pickup Locations", id: "locations" },
+              { label: "About Fabricare", id: "about" },
+              { label: "Why Choose Us", id: "why-fabricare" },
+              { label: "FAQs", id: "faqs" },
+              { label: "Contact & Inquiries", id: "contact" },
+            ].map((link) => (
+              <button
+                key={link.id + link.label}
+                onClick={() => scrollTo(link.id)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  textAlign: "left",
+                  fontSize: 18,
+                  fontWeight: 600,
+                  color: TOKENS.charcoal,
+                  cursor: "pointer",
+                  padding: "10px 0",
+                  fontFamily: "inherit",
+                  borderBottom: `1px solid ${TOKENS.border}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>{link.label}</span>
+                <Icons.ArrowRight size={14} />
+              </button>
+            ))}
+          </div>
+
+          {/* Drawer Action Buttons */}
+          <div style={{ padding: "16px 20px 40px", display: "flex", flexDirection: "column", gap: 12, marginTop: "auto" }}>
+            <Link
+              href="/admin"
+              onClick={() => setMobileDrawerOpen(false)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                padding: "14px",
+                borderRadius: 10,
+                backgroundColor: TOKENS.forest,
+                color: TOKENS.white,
+                textDecoration: "none",
+                fontWeight: 600,
+                fontSize: 14,
+              }}
+            >
+              <Icons.Shield size={16} />
+              <span>Business Manager App</span>
+            </Link>
+
+            <Link
+              href="/track"
+              onClick={() => setMobileDrawerOpen(false)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                padding: "14px",
+                borderRadius: 10,
+                backgroundColor: TOKENS.white,
+                color: TOKENS.charcoal,
+                border: `1px solid ${TOKENS.border}`,
+                textDecoration: "none",
+                fontWeight: 600,
+                fontSize: 14,
+              }}
+            >
+              <Icons.Search size={16} />
+              <span>Track Your Order</span>
+            </Link>
+
+            <Link
+              href="/pos"
+              onClick={() => setMobileDrawerOpen(false)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                padding: "12px",
+                borderRadius: 10,
+                backgroundColor: "transparent",
+                color: TOKENS.charcoalLight,
+                textDecoration: "none",
+                fontSize: 13,
+                fontWeight: 500,
+              }}
+            >
+              <span>Counter POS Terminal &rarr;</span>
+            </Link>
+          </div>
+        </div>
+      )}
 
       <main>
         {/* ─── 2. HERO IMAGE SLIDER (UNSTUDIO-INSPIRED CAROUSEL) ─── */}
@@ -750,7 +849,7 @@ export default function EditorialLandingPage() {
               position: "relative",
               borderRadius: "clamp(16px, 2vw, 24px)",
               overflow: "hidden",
-              height: "clamp(520px, 72vh, 740px)",
+              minHeight: "clamp(580px, 78vh, 740px)",
               backgroundColor: TOKENS.forest,
               display: "flex",
               alignItems: "flex-end",
@@ -915,17 +1014,15 @@ export default function EditorialLandingPage() {
               </div>
             </div>
 
-            {/* Slider Floating Controls (Bottom Right) */}
+            {/* Slider Floating Controls (Responsive: Top-Right on Mobile, Bottom-Right on Desktop) */}
             <div
+              className="fabricare-hero-controls"
               style={{
-                position: "absolute",
-                bottom: "clamp(24px, 4vw, 44px)",
-                right: "clamp(24px, 4vw, 44px)",
-                zIndex: 3,
+                zIndex: 10,
                 display: "flex",
                 alignItems: "center",
-                gap: 12,
-                backgroundColor: "rgba(25, 59, 50, 0.65)",
+                gap: 10,
+                backgroundColor: "rgba(25, 59, 50, 0.75)",
                 backdropFilter: "blur(12px)",
                 padding: "8px 14px",
                 borderRadius: 9999,
@@ -948,7 +1045,7 @@ export default function EditorialLandingPage() {
               {/* Progress Line */}
               <div
                 style={{
-                  width: 48,
+                  width: 44,
                   height: 3,
                   backgroundColor: "rgba(248, 247, 243, 0.25)",
                   borderRadius: 2,
@@ -972,37 +1069,43 @@ export default function EditorialLandingPage() {
                   onClick={prevSlide}
                   aria-label="Previous slide"
                   style={{
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                     borderRadius: "50%",
-                    backgroundColor: "rgba(248, 247, 243, 0.15)",
+                    backgroundColor: "rgba(248, 247, 243, 0.18)",
                     color: TOKENS.white,
                     border: "none",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     cursor: "pointer",
+                    transition: "background-color 0.2s ease",
                   }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "rgba(248, 247, 243, 0.32)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "rgba(248, 247, 243, 0.18)")}
                 >
-                  <Icons.ArrowLeft size={13} />
+                  <Icons.ArrowLeft size={14} />
                 </button>
                 <button
                   onClick={nextSlide}
                   aria-label="Next slide"
                   style={{
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                     borderRadius: "50%",
-                    backgroundColor: "rgba(248, 247, 243, 0.15)",
+                    backgroundColor: "rgba(248, 247, 243, 0.18)",
                     color: TOKENS.white,
                     border: "none",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     cursor: "pointer",
+                    transition: "background-color 0.2s ease",
                   }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "rgba(248, 247, 243, 0.32)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "rgba(248, 247, 243, 0.18)")}
                 >
-                  <Icons.ArrowRight size={13} />
+                  <Icons.ArrowRight size={14} />
                 </button>
               </div>
             </div>
@@ -2110,25 +2213,25 @@ export default function EditorialLandingPage() {
           </div>
         </section>
 
-        {/* ─── 10. CONTACT SECTION (FUNCTIONAL ENQUIRY FORM) ─── */}
+        {/* ─── 10. CONTACT SECTION (B2B FIRST COMMERCIAL LEAD ENGINE) ─── */}
         <section
           id="contact"
           style={{
             backgroundColor: TOKENS.surfaceSubtle,
             borderTop: `1px solid ${TOKENS.border}`,
-            padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
+            padding: "clamp(50px, 7vw, 110px) clamp(16px, 4vw, 64px)",
           }}
         >
           <div style={{ maxWidth: 1440, margin: "0 auto" }}>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))",
-                gap: "clamp(36px, 6vw, 80px)",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))",
+                gap: "clamp(32px, 5vw, 72px)",
                 alignItems: "start",
               }}
             >
-              {/* Left Column: Contact Editorial Context */}
+              {/* Left Column: B2B Commercial Context & Institutional Care */}
               <div>
                 <div
                   style={{
@@ -2136,24 +2239,24 @@ export default function EditorialLandingPage() {
                     fontWeight: 600,
                     letterSpacing: "0.2em",
                     textTransform: "uppercase",
-                    color: TOKENS.charcoalMuted,
+                    color: TOKENS.forest,
                     marginBottom: 12,
                   }}
                 >
-                  08 · GET IN TOUCH
+                  08 · COMMERCIAL &amp; B2B PARTNERSHIPS
                 </div>
 
                 <h2
                   style={{
-                    fontSize: "clamp(28px, 4vw, 48px)",
+                    fontSize: "clamp(26px, 3.8vw, 44px)",
                     fontWeight: 700,
                     letterSpacing: "-0.025em",
                     lineHeight: 1.2,
                     color: TOKENS.forest,
-                    margin: "0 0 20px",
+                    margin: "0 0 18px",
                   }}
                 >
-                  Let&apos;s take care of your laundry.
+                  Institutional garment care &amp; commercial linen logistics.
                 </h2>
 
                 <p
@@ -2161,17 +2264,44 @@ export default function EditorialLandingPage() {
                     fontSize: 15,
                     color: TOKENS.charcoalLight,
                     lineHeight: 1.7,
-                    margin: "0 0 36px",
+                    margin: "0 0 28px",
                   }}
                 >
-                  Have a question? Need help with an order? Want to know more about our services? Get in touch with our team.
+                  Engineered for hotels, corporate offices, healthcare facilities, uniform programs, spas, and retail brands across Coimbatore. We provide scheduled van collection, hydrocarbon plant finishing, barcode tracking, and guaranteed SLAs.
                 </p>
 
-                {/* Direct Contact Points */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                {/* Commercial Value Pillars */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 32 }}>
+                  {[
+                    { title: "Timed Van Routing", desc: "Dedicated vehicle collection & delivery directly to your facility dock." },
+                    { title: "Standard NET 30", desc: "Audited corporate billing, GST invoicing, and transparent rate cards." },
+                    { title: "Plant-Level QC", desc: "Dual inspection with barcode tracking from intake to wardrobe." },
+                    { title: "Eco-Hydrocarbon", desc: "Closed-loop solvent technology preserving fabric fiber longevity." },
+                  ].map((pillar, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        padding: "14px 16px",
+                        borderRadius: 12,
+                        backgroundColor: TOKENS.white,
+                        border: `1px solid ${TOKENS.border}`,
+                      }}
+                    >
+                      <div style={{ fontSize: 13, fontWeight: 700, color: TOKENS.forest, marginBottom: 4 }}>
+                        {pillar.title}
+                      </div>
+                      <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, lineHeight: 1.5 }}>
+                        {pillar.desc}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Direct Corporate Contact Points */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: TOKENS.charcoalMuted }}>
-                      Customer Support
+                      Corporate &amp; B2B Desk
                     </div>
                     <div style={{ fontSize: 16, fontWeight: 600, color: TOKENS.forest, marginTop: 4 }}>
                       <a href="tel:+919843011221" style={{ color: "inherit", textDecoration: "none" }}>
@@ -2186,11 +2316,11 @@ export default function EditorialLandingPage() {
 
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: TOKENS.charcoalMuted }}>
-                      Email Inquiries
+                      Official Inquiries
                     </div>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: TOKENS.forest, marginTop: 4 }}>
-                      <a href="mailto:care@fabricare.in" style={{ color: "inherit", textDecoration: "none" }}>
-                        care@fabricare.in
+                    <div style={{ fontSize: 15, fontWeight: 600, color: TOKENS.forest, marginTop: 4 }}>
+                      <a href="mailto:corporate@fabricare.in" style={{ color: "inherit", textDecoration: "none" }}>
+                        corporate@fabricare.in
                       </a>
                     </div>
                   </div>
@@ -2199,8 +2329,8 @@ export default function EditorialLandingPage() {
                     <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: TOKENS.charcoalMuted }}>
                       Central Facility &amp; Head Office
                     </div>
-                    <div style={{ fontSize: 14, color: TOKENS.charcoalLight, marginTop: 4, lineHeight: 1.6 }}>
-                      SF-18 Industrial Estate, Avinashi Road Corridor, Coimbatore, Tamil Nadu 641002
+                    <div style={{ fontSize: 13, color: TOKENS.charcoalLight, marginTop: 4, lineHeight: 1.6 }}>
+                      SF-18 Industrial Estate, Avinashi Road Corridor, Coimbatore 641002
                     </div>
                   </div>
                 </div>
@@ -2212,14 +2342,77 @@ export default function EditorialLandingPage() {
                   backgroundColor: TOKENS.white,
                   borderRadius: 20,
                   border: `1px solid ${TOKENS.border}`,
-                  padding: "clamp(28px, 4vw, 44px)",
+                  padding: "clamp(24px, 4vw, 40px)",
+                  boxShadow: "0 20px 40px -20px rgba(25, 59, 50, 0.06)",
                 }}
               >
+                {/* Mode Selector Tabs (B2B First) */}
+                <div
+                  style={{
+                    display: "flex",
+                    backgroundColor: TOKENS.surfaceSubtle,
+                    padding: 4,
+                    borderRadius: 10,
+                    marginBottom: 20,
+                    border: `1px solid ${TOKENS.border}`,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => { setFormType("B2B"); setSubmitError(null); }}
+                    style={{
+                      flex: 1,
+                      padding: "10px 14px",
+                      borderRadius: 8,
+                      border: "none",
+                      backgroundColor: formType === "B2B" ? TOKENS.forest : "transparent",
+                      color: formType === "B2B" ? TOKENS.white : TOKENS.charcoalLight,
+                      fontWeight: 600,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      transition: "all 0.2s ease",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Icons.Shield size={14} />
+                    <span>Corporate &amp; Commercial</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setFormType("RETAIL"); setSubmitError(null); }}
+                    style={{
+                      flex: 1,
+                      padding: "10px 14px",
+                      borderRadius: 8,
+                      border: "none",
+                      backgroundColor: formType === "RETAIL" ? TOKENS.forest : "transparent",
+                      color: formType === "RETAIL" ? TOKENS.white : TOKENS.charcoalLight,
+                      fontWeight: 600,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      transition: "all 0.2s ease",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <span>Retail &amp; Personal</span>
+                  </button>
+                </div>
+
                 <h3 style={{ fontSize: 20, fontWeight: 600, color: TOKENS.forest, margin: "0 0 6px" }}>
-                  Send us a message.
+                  {formType === "B2B" ? "Request Commercial B2B Proposal" : "Send Retail Inquiry"}
                 </h3>
-                <p style={{ fontSize: 13, color: TOKENS.charcoalMuted, margin: "0 0 24px" }}>
-                  Leave your details and our team will get in touch.
+                <p style={{ fontSize: 13, color: TOKENS.charcoalMuted, margin: "0 0 20px" }}>
+                  {formType === "B2B"
+                    ? "Fill your organization details to receive a customized volume rate schedule and SLA brief."
+                    : "Leave your contact info and our nearest pickup station manager will assist you."}
                 </p>
 
                 {submitSuccess ? (
@@ -2235,17 +2428,37 @@ export default function EditorialLandingPage() {
                     <div style={{ color: TOKENS.forest, marginBottom: 10 }}>
                       <Icons.CheckCircle size={36} />
                     </div>
-                    <h4 style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 600, color: TOKENS.forest }}>
-                      Message Received
+                    <h4 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 700, color: TOKENS.forest }}>
+                      {formType === "B2B" ? "Commercial Lead Registered" : "Inquiry Received"}
                     </h4>
+                    {proposalRef && (
+                      <div
+                        style={{
+                          display: "inline-block",
+                          padding: "4px 12px",
+                          borderRadius: 9999,
+                          backgroundColor: TOKENS.white,
+                          border: `1px solid ${TOKENS.sage}`,
+                          fontFamily: "monospace",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: TOKENS.forest,
+                          marginBottom: 12,
+                        }}
+                      >
+                        Draft Proposal: {proposalRef}
+                      </div>
+                    )}
                     <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: TOKENS.charcoalLight }}>
-                      Thank you for contacting Fabricare. We&apos;ve received your message and will get back to you soon.
+                      {formType === "B2B"
+                        ? "Our Corporate Accounts Team has received your details and queued automated rate scheduling. We will contact your authorized person within 4 business hours."
+                        : "Thank you for contacting Fabricare. We've received your message and will get back to you shortly."}
                     </p>
                     <button
-                      onClick={() => setSubmitSuccess(false)}
+                      onClick={() => { setSubmitSuccess(false); setProposalRef(null); }}
                       style={{
                         marginTop: 20,
-                        padding: "8px 18px",
+                        padding: "8px 20px",
                         borderRadius: 9999,
                         backgroundColor: TOKENS.white,
                         color: TOKENS.forest,
@@ -2255,7 +2468,7 @@ export default function EditorialLandingPage() {
                         cursor: "pointer",
                       }}
                     >
-                      Send Another Message
+                      Submit Another Inquiry
                     </button>
                   </div>
                 ) : (
@@ -2287,195 +2500,494 @@ export default function EditorialLandingPage() {
                       autoComplete="off"
                     />
 
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 14 }}>
-                      <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
-                          Your Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={contactState.name}
-                          onChange={(e) => setContactState({ ...contactState, name: e.target.value })}
-                          placeholder="e.g. Ramesh Kumar"
+                    {formType === "B2B" ? (
+                      /* ─── B2B FIRST FORM FIELDS ─── */
+                      <>
+                        <div style={{ marginBottom: 14 }}>
+                          <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                            Company / Establishment Name *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={contactState.companyName}
+                            onChange={(e) => setContactState({ ...contactState, companyName: e.target.value })}
+                            placeholder="e.g. Grand Vivanta Hotel / LMW Technologies"
+                            style={{
+                              width: "100%",
+                              padding: "11px 14px",
+                              borderRadius: 8,
+                              border: `1px solid ${TOKENS.border}`,
+                              backgroundColor: TOKENS.surfaceSubtle,
+                              color: TOKENS.charcoal,
+                              fontSize: 14,
+                              fontFamily: "inherit",
+                              outline: "none",
+                              boxSizing: "border-box",
+                            }}
+                          />
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 14 }}>
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Authorized Contact Person *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={contactState.name}
+                              onChange={(e) => setContactState({ ...contactState, name: e.target.value })}
+                              placeholder="e.g. Rajesh Kumar (Admin Head)"
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 14,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            />
+                          </div>
+
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Mobile / WhatsApp Number *
+                            </label>
+                            <input
+                              type="tel"
+                              required
+                              value={contactState.mobile}
+                              onChange={(e) => setContactState({ ...contactState, mobile: e.target.value })}
+                              placeholder="e.g. 98430 11221"
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 14,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 14 }}>
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Corporate Work Email *
+                            </label>
+                            <input
+                              type="email"
+                              required
+                              value={contactState.email}
+                              onChange={(e) => setContactState({ ...contactState, email: e.target.value })}
+                              placeholder="e.g. admin@grandvivanta.com"
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 14,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            />
+                          </div>
+
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Commercial Sector
+                            </label>
+                            <select
+                              value={contactState.industry}
+                              onChange={(e) => setContactState({ ...contactState, industry: e.target.value })}
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 13,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            >
+                              <option value="Hotels & Hospitality">Hotels, Resorts &amp; Hospitality</option>
+                              <option value="Corporate Offices & IT Parks">Corporate Offices &amp; IT Parks</option>
+                              <option value="Hospitals & Healthcare">Hospitals, Clinics &amp; Healthcare</option>
+                              <option value="Spas & Salons">Luxury Spas, Salons &amp; Fitness</option>
+                              <option value="Industrial Workwear">Factory &amp; Workwear Uniforms</option>
+                              <option value="Retail & Boutiques">Retail Boutiques &amp; Apparel Brands</option>
+                              <option value="Educational Institutions">Colleges &amp; Student Hostels</option>
+                              <option value="Other Commercial">Other Commercial Enterprise</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 14 }}>
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Estimated Monthly Volume
+                            </label>
+                            <select
+                              value={contactState.estimatedVolume}
+                              onChange={(e) => setContactState({ ...contactState, estimatedVolume: e.target.value })}
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 13,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            >
+                              <option value="Under 500 pcs / month">Under 500 pcs / month</option>
+                              <option value="500 – 1,500 pcs / month">500 – 1,500 pcs / month</option>
+                              <option value="1,500 – 5,000 pcs / month">1,500 – 5,000 pcs / month</option>
+                              <option value="5,000+ pcs / month (Enterprise)">5,000+ pcs / month (Enterprise Contract)</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Operating Zone in Coimbatore
+                            </label>
+                            <select
+                              value={contactState.cityZone}
+                              onChange={(e) => setContactState({ ...contactState, cityZone: e.target.value })}
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 13,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            >
+                              <option value="Coimbatore Central / R.S. Puram">Coimbatore Central / R.S. Puram</option>
+                              <option value="Peelamedu / Avinashi Road">Peelamedu / Avinashi Road</option>
+                              <option value="Gandhipuram / Ram Nagar">Gandhipuram / Ram Nagar</option>
+                              <option value="Saravanampatti / IT Corridor">Saravanampatti / IT Corridor</option>
+                              <option value="Singanallur / Trichy Road">Singanallur / Trichy Road</option>
+                              <option value="Outer Coimbatore / Tirupur Axis">Outer Coimbatore / Tirupur Axis</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Services Multi-Select Badges */}
+                        <div style={{ marginBottom: 16 }}>
+                          <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 8 }}>
+                            Required Services (Select all that apply)
+                          </label>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                            {[
+                              "Commercial Linen & Bedding Care",
+                              "Staff & Executive Uniform Pressing",
+                              "Guest Express Dry Cleaning",
+                              "Curtains, Drapes & Upholstery",
+                              "Scheduled Van Route Pickup",
+                            ].map((serviceName) => {
+                              const isSelected = contactState.services.includes(serviceName);
+                              return (
+                                <button
+                                  type="button"
+                                  key={serviceName}
+                                  onClick={() => {
+                                    setContactState((prev) => ({
+                                      ...prev,
+                                      services: isSelected
+                                        ? prev.services.filter((s) => s !== serviceName)
+                                        : [...prev.services, serviceName],
+                                    }));
+                                  }}
+                                  style={{
+                                    padding: "6px 12px",
+                                    borderRadius: 6,
+                                    border: `1px solid ${isSelected ? TOKENS.forest : TOKENS.border}`,
+                                    backgroundColor: isSelected ? TOKENS.forest : TOKENS.surfaceSubtle,
+                                    color: isSelected ? TOKENS.white : TOKENS.charcoal,
+                                    fontSize: 12,
+                                    fontWeight: 500,
+                                    cursor: "pointer",
+                                    fontFamily: "inherit",
+                                    transition: "all 0.15s ease",
+                                  }}
+                                >
+                                  {serviceName}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div style={{ marginBottom: 20 }}>
+                          <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                            Scope &amp; Special Handling Requirements *
+                          </label>
+                          <textarea
+                            required
+                            rows={3}
+                            value={contactState.message}
+                            onChange={(e) => setContactState({ ...contactState, message: e.target.value })}
+                            placeholder="Detail your laundry turnover cycle, pickup frequency, linen types, or trial requirements..."
+                            style={{
+                              width: "100%",
+                              padding: "11px 14px",
+                              borderRadius: 8,
+                              border: `1px solid ${TOKENS.border}`,
+                              backgroundColor: TOKENS.surfaceSubtle,
+                              color: TOKENS.charcoal,
+                              fontSize: 14,
+                              fontFamily: "inherit",
+                              outline: "none",
+                              boxSizing: "border-box",
+                              resize: "vertical",
+                            }}
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
                           style={{
                             width: "100%",
-                            padding: "11px 14px",
-                            borderRadius: 8,
-                            border: `1px solid ${TOKENS.border}`,
-                            backgroundColor: TOKENS.surfaceSubtle,
-                            color: TOKENS.charcoal,
+                            padding: "14px",
+                            borderRadius: 9999,
+                            backgroundColor: TOKENS.forest,
+                            color: TOKENS.white,
+                            border: "none",
+                            fontWeight: 600,
                             fontSize: 14,
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 8,
                             fontFamily: "inherit",
-                            outline: "none",
-                            boxSizing: "border-box",
+                            transition: "background-color 0.2s ease",
                           }}
-                        />
-                      </div>
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forestHover)}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forest)}
+                        >
+                          <Icons.Shield size={16} />
+                          <span>{isSubmitting ? "Generating Proposal..." : "Request Commercial Proposal (NET 30)"}</span>
+                        </button>
+                      </>
+                    ) : (
+                      /* ─── RETAIL FORM FIELDS ─── */
+                      <>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 14 }}>
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Your Full Name *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={contactState.name}
+                              onChange={(e) => setContactState({ ...contactState, name: e.target.value })}
+                              placeholder="e.g. Ramesh Kumar"
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 14,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            />
+                          </div>
 
-                      <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
-                          Mobile Number *
-                        </label>
-                        <input
-                          type="tel"
-                          required
-                          value={contactState.mobile}
-                          onChange={(e) => setContactState({ ...contactState, mobile: e.target.value })}
-                          placeholder="e.g. 98430 11221"
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Mobile Number *
+                            </label>
+                            <input
+                              type="tel"
+                              required
+                              value={contactState.mobile}
+                              onChange={(e) => setContactState({ ...contactState, mobile: e.target.value })}
+                              placeholder="e.g. 98430 11221"
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 14,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        <div style={{ marginBottom: 14 }}>
+                          <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                            Email Address (Optional)
+                          </label>
+                          <input
+                            type="email"
+                            value={contactState.email}
+                            onChange={(e) => setContactState({ ...contactState, email: e.target.value })}
+                            placeholder="e.g. ramesh@example.com"
+                            style={{
+                              width: "100%",
+                              padding: "11px 14px",
+                              borderRadius: 8,
+                              border: `1px solid ${TOKENS.border}`,
+                              backgroundColor: TOKENS.surfaceSubtle,
+                              color: TOKENS.charcoal,
+                              fontSize: 14,
+                              fontFamily: "inherit",
+                              outline: "none",
+                              boxSizing: "border-box",
+                            }}
+                          />
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 14 }}>
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Nearest Pickup Point
+                            </label>
+                            <select
+                              value={contactState.pickupPointId}
+                              onChange={(e) => setContactState({ ...contactState, pickupPointId: e.target.value })}
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 13,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            >
+                              <option value="">Any / General Inquiry</option>
+                              {locations.map((loc) => (
+                                <option key={loc.id} value={loc.id}>
+                                  {loc.name} ({loc.code})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                              Service Interested In
+                            </label>
+                            <select
+                              value={contactState.service}
+                              onChange={(e) => setContactState({ ...contactState, service: e.target.value })}
+                              style={{
+                                width: "100%",
+                                padding: "11px 14px",
+                                borderRadius: 8,
+                                border: `1px solid ${TOKENS.border}`,
+                                backgroundColor: TOKENS.surfaceSubtle,
+                                color: TOKENS.charcoal,
+                                fontSize: 13,
+                                fontFamily: "inherit",
+                                outline: "none",
+                                boxSizing: "border-box",
+                              }}
+                            >
+                              <option value="Wash & Fold">Wash &amp; Fold</option>
+                              <option value="Wash & Iron">Wash &amp; Iron</option>
+                              <option value="Dry Cleaning">Dry Cleaning</option>
+                              <option value="Steam Ironing">Steam Ironing</option>
+                              <option value="Stain Removal">Stain Removal</option>
+                              <option value="Special Garment Care">Special Garment Care</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div style={{ marginBottom: 20 }}>
+                          <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
+                            Your Message *
+                          </label>
+                          <textarea
+                            required
+                            rows={3}
+                            value={contactState.message}
+                            onChange={(e) => setContactState({ ...contactState, message: e.target.value })}
+                            placeholder="Tell us about the garments, special instructions, or service required..."
+                            style={{
+                              width: "100%",
+                              padding: "11px 14px",
+                              borderRadius: 8,
+                              border: `1px solid ${TOKENS.border}`,
+                              backgroundColor: TOKENS.surfaceSubtle,
+                              color: TOKENS.charcoal,
+                              fontSize: 14,
+                              fontFamily: "inherit",
+                              outline: "none",
+                              boxSizing: "border-box",
+                              resize: "vertical",
+                            }}
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
                           style={{
                             width: "100%",
-                            padding: "11px 14px",
-                            borderRadius: 8,
-                            border: `1px solid ${TOKENS.border}`,
-                            backgroundColor: TOKENS.surfaceSubtle,
-                            color: TOKENS.charcoal,
+                            padding: "13px",
+                            borderRadius: 9999,
+                            backgroundColor: TOKENS.forest,
+                            color: TOKENS.white,
+                            border: "none",
+                            fontWeight: 600,
                             fontSize: 14,
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 8,
                             fontFamily: "inherit",
-                            outline: "none",
-                            boxSizing: "border-box",
+                            transition: "background-color 0.2s ease",
                           }}
-                        />
-                      </div>
-                    </div>
-
-                    <div style={{ marginBottom: 14 }}>
-                      <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
-                        Email Address (Optional)
-                      </label>
-                      <input
-                        type="email"
-                        value={contactState.email}
-                        onChange={(e) => setContactState({ ...contactState, email: e.target.value })}
-                        placeholder="e.g. ramesh@example.com"
-                        style={{
-                          width: "100%",
-                          padding: "11px 14px",
-                          borderRadius: 8,
-                          border: `1px solid ${TOKENS.border}`,
-                          backgroundColor: TOKENS.surfaceSubtle,
-                          color: TOKENS.charcoal,
-                          fontSize: 14,
-                          fontFamily: "inherit",
-                          outline: "none",
-                          boxSizing: "border-box",
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 14 }}>
-                      <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
-                          Select Pickup Point
-                        </label>
-                        <select
-                          value={contactState.pickupPointId}
-                          onChange={(e) => setContactState({ ...contactState, pickupPointId: e.target.value })}
-                          style={{
-                            width: "100%",
-                            padding: "11px 14px",
-                            borderRadius: 8,
-                            border: `1px solid ${TOKENS.border}`,
-                            backgroundColor: TOKENS.surfaceSubtle,
-                            color: TOKENS.charcoal,
-                            fontSize: 13,
-                            fontFamily: "inherit",
-                            outline: "none",
-                            boxSizing: "border-box",
-                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forestHover)}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forest)}
                         >
-                          <option value="">Any / General Inquiry</option>
-                          {locations.map((loc) => (
-                            <option key={loc.id} value={loc.id}>
-                              {loc.name} ({loc.code})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
-                          Service Interested In
-                        </label>
-                        <select
-                          value={contactState.service}
-                          onChange={(e) => setContactState({ ...contactState, service: e.target.value })}
-                          style={{
-                            width: "100%",
-                            padding: "11px 14px",
-                            borderRadius: 8,
-                            border: `1px solid ${TOKENS.border}`,
-                            backgroundColor: TOKENS.surfaceSubtle,
-                            color: TOKENS.charcoal,
-                            fontSize: 13,
-                            fontFamily: "inherit",
-                            outline: "none",
-                            boxSizing: "border-box",
-                          }}
-                        >
-                          <option value="Wash & Fold">Wash & Fold</option>
-                          <option value="Wash & Iron">Wash & Iron</option>
-                          <option value="Dry Cleaning">Dry Cleaning</option>
-                          <option value="Steam Ironing">Steam Ironing</option>
-                          <option value="Stain Removal">Stain Removal</option>
-                          <option value="Special Garment Care">Special Garment Care</option>
-                          <option value="Bulk / Corporate Laundry">Bulk / Corporate Laundry</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div style={{ marginBottom: 22 }}>
-                      <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: TOKENS.charcoalLight, marginBottom: 6 }}>
-                        Your Message *
-                      </label>
-                      <textarea
-                        required
-                        rows={4}
-                        value={contactState.message}
-                        onChange={(e) => setContactState({ ...contactState, message: e.target.value })}
-                        placeholder="Tell us about the garments, special instructions, or service required..."
-                        style={{
-                          width: "100%",
-                          padding: "11px 14px",
-                          borderRadius: 8,
-                          border: `1px solid ${TOKENS.border}`,
-                          backgroundColor: TOKENS.surfaceSubtle,
-                          color: TOKENS.charcoal,
-                          fontSize: 14,
-                          fontFamily: "inherit",
-                          outline: "none",
-                          boxSizing: "border-box",
-                          resize: "vertical",
-                        }}
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      style={{
-                        width: "100%",
-                        padding: "13px",
-                        borderRadius: 9999,
-                        backgroundColor: TOKENS.forest,
-                        color: TOKENS.white,
-                        border: "none",
-                        fontWeight: 600,
-                        fontSize: 14,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 8,
-                        fontFamily: "inherit",
-                        transition: "background-color 0.2s ease",
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forestHover)}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = TOKENS.forest)}
-                    >
-                      <Icons.Send size={15} />
-                      <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
-                    </button>
+                          <Icons.Send size={15} />
+                          <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
+                        </button>
+                      </>
+                    )}
                   </form>
                 )}
               </div>
@@ -2905,6 +3417,28 @@ export default function EditorialLandingPage() {
 
       {/* ─── GLOBAL EDITORIAL CSS & MICRO-ANIMATIONS ─── */}
       <style jsx global>{`
+        /* Carousel Controls: Top-Right on Mobile to avoid overlapping CTAs, Bottom-Right on Desktop */
+        .fabricare-hero-controls {
+          position: absolute;
+          top: 18px;
+          right: 18px;
+          bottom: auto;
+        }
+        @media (min-width: 768px) {
+          .fabricare-hero-controls {
+            top: auto;
+            bottom: 32px;
+            right: 32px;
+          }
+        }
+
+        /* Prevent iOS Safari from auto-zooming when tapping inputs */
+        @media (max-width: 768px) {
+          input, select, textarea {
+            font-size: 16px !important;
+          }
+        }
+
         @media (min-width: 900px) {
           .fabricare-desktop-menu {
             display: flex !important;
