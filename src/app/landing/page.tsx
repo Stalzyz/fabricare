@@ -2794,6 +2794,17 @@ export default function EditorialLandingPage() {
                           <Icons.Shield size={16} />
                           <span>{isSubmitting ? "Generating Proposal..." : "Request Commercial Proposal (NET 30)"}</span>
                         </button>
+                        <div style={{ fontSize: 11, color: TOKENS.charcoalMuted, marginTop: 10, textAlign: "center", lineHeight: 1.5 }}>
+                          By submitting, you agree to our{" "}
+                          <Link href="/terms-and-conditions" style={{ color: TOKENS.forest, textDecoration: "underline" }}>
+                            Terms &amp; Conditions
+                          </Link>{" "}
+                          and acknowledge our{" "}
+                          <Link href="/privacy-policy" style={{ color: TOKENS.forest, textDecoration: "underline" }}>
+                            Privacy Policy
+                          </Link>
+                          .
+                        </div>
                       </>
                     ) : (
                       /* ─── RETAIL FORM FIELDS ─── */
@@ -2986,6 +2997,17 @@ export default function EditorialLandingPage() {
                           <Icons.Send size={15} />
                           <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
                         </button>
+                        <div style={{ fontSize: 11, color: TOKENS.charcoalMuted, marginTop: 10, textAlign: "center", lineHeight: 1.5 }}>
+                          By submitting, you agree to our{" "}
+                          <Link href="/terms-and-conditions" style={{ color: TOKENS.forest, textDecoration: "underline" }}>
+                            Terms &amp; Conditions
+                          </Link>{" "}
+                          and acknowledge our{" "}
+                          <Link href="/privacy-policy" style={{ color: TOKENS.forest, textDecoration: "underline" }}>
+                            Privacy Policy
+                          </Link>
+                          .
+                        </div>
                       </>
                     )}
                   </form>
@@ -3102,9 +3124,9 @@ export default function EditorialLandingPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: "clamp(32px, 5vw, 64px)",
-              marginBottom: 64,
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: "clamp(32px, 4vw, 48px)",
+              marginBottom: 48,
             }}
           >
             {/* Brand Column */}
@@ -3112,13 +3134,16 @@ export default function EditorialLandingPage() {
               <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: TOKENS.forest, marginBottom: 4 }}>
                 FABRICARE
               </div>
-              <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: TOKENS.charcoalMuted, marginBottom: 16 }}>
+              <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: TOKENS.charcoalMuted, marginBottom: 12 }}>
                 Laundry &amp; Dry Cleaning
               </div>
-              <p style={{ fontSize: 14, color: TOKENS.charcoalLight, lineHeight: 1.6, margin: "0 0 20px" }}>
+              <p style={{ fontSize: 14, color: TOKENS.charcoalLight, lineHeight: 1.6, margin: "0 0 16px" }}>
                 Fresh clothes. More time for you.
               </p>
-              <div style={{ display: "flex", gap: 12 }}>
+              <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, marginBottom: 16 }}>
+                Legal Enterprise: <strong>ESSDEE FABRICARE</strong>
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
                 <a
                   href="https://instagram.com"
                   target="_blank"
@@ -3164,7 +3189,7 @@ export default function EditorialLandingPage() {
                   Home
                 </button>
                 <button onClick={() => scrollTo("services")} style={{ background: "none", border: "none", padding: 0, textAlign: "left", color: TOKENS.charcoalLight, cursor: "pointer", fontFamily: "inherit" }}>
-                  Services
+                  Our Services
                 </button>
                 <button onClick={() => scrollTo("locations")} style={{ background: "none", border: "none", padding: 0, textAlign: "left", color: TOKENS.charcoalLight, cursor: "pointer", fontFamily: "inherit" }}>
                   Locations
@@ -3173,7 +3198,7 @@ export default function EditorialLandingPage() {
                   About Us
                 </button>
                 <button onClick={() => scrollTo("contact")} style={{ background: "none", border: "none", padding: 0, textAlign: "left", color: TOKENS.charcoalLight, cursor: "pointer", fontFamily: "inherit" }}>
-                  Contact
+                  Contact Us
                 </button>
                 <button onClick={() => scrollTo("faqs")} style={{ background: "none", border: "none", padding: 0, textAlign: "left", color: TOKENS.charcoalLight, cursor: "pointer", fontFamily: "inherit" }}>
                   FAQs
@@ -3181,43 +3206,51 @@ export default function EditorialLandingPage() {
               </div>
             </div>
 
-            {/* Services List */}
+            {/* Legal & Policies */}
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: TOKENS.charcoalMuted, marginBottom: 16 }}>
-                Services
+                Legal &amp; Policies
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 14 }}>
-                {SERVICES_DATA.slice(0, 5).map((s) => (
-                  <button
-                    key={s.number}
-                    onClick={() => {
-                      setActiveServiceModal(s);
-                    }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      padding: 0,
-                      textAlign: "left",
-                      color: TOKENS.charcoalLight,
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                    }}
-                  >
-                    {s.title}
-                  </button>
-                ))}
+              <div style={{ display: "flex", flexDirection: "column", gap: 9, fontSize: 13 }}>
+                <Link href="/privacy-policy" style={{ color: TOKENS.charcoalLight, textDecoration: "none" }}>
+                  Privacy Policy
+                </Link>
+                <Link href="/terms-and-conditions" style={{ color: TOKENS.charcoalLight, textDecoration: "none" }}>
+                  Terms &amp; Conditions
+                </Link>
+                <Link href="/cancellation-refund-policy" style={{ color: TOKENS.charcoalLight, textDecoration: "none" }}>
+                  Cancellation &amp; Refund
+                </Link>
+                <Link href="/garment-care-policy" style={{ color: TOKENS.charcoalLight, textDecoration: "none" }}>
+                  Garment Care Policy
+                </Link>
+                <Link href="/service-policy" style={{ color: TOKENS.charcoalLight, textDecoration: "none" }}>
+                  Service Policy
+                </Link>
+                <Link href="/delivery-collection-policy" style={{ color: TOKENS.charcoalLight, textDecoration: "none" }}>
+                  Delivery &amp; Collection
+                </Link>
+                <Link href="/cookie-policy" style={{ color: TOKENS.charcoalLight, textDecoration: "none" }}>
+                  Cookie Policy
+                </Link>
+                <Link href="/contact-grievance-policy" style={{ color: TOKENS.forest, textDecoration: "none", fontWeight: 600 }}>
+                  Grievance Redressal
+                </Link>
               </div>
             </div>
 
-            {/* Contact Info */}
+            {/* Contact & Support */}
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: TOKENS.charcoalMuted, marginBottom: 16 }}>
-                Contact
+                Support &amp; Facility
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 14, color: TOKENS.charcoalLight }}>
-                <div>Phone: +91 98430 11221</div>
-                <div>Email: care@fabricare.in</div>
-                <div>Address: SF-18 Industrial Estate, Coimbatore 641002</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 13, color: TOKENS.charcoalLight }}>
+                <div><strong>Helpline:</strong> +91 98430 11221</div>
+                <div><strong>Support:</strong> care@fabricare.in</div>
+                <div><strong>Grievance:</strong> grievance@fabricare.in</div>
+                <div style={{ lineHeight: 1.4 }}>
+                  <strong>Central Facility:</strong> SF-18 Industrial Estate, Avinashi Road Corridor, Coimbatore 641002
+                </div>
                 <div style={{ marginTop: 6 }}>
                   <Link href="/pos" style={{ color: TOKENS.forest, textDecoration: "none", fontWeight: 600, fontSize: 13 }}>
                     Staff Login &rarr;
@@ -3230,7 +3263,7 @@ export default function EditorialLandingPage() {
           {/* Copyright & Legal Row */}
           <div
             style={{
-              paddingTop: 28,
+              paddingTop: 24,
               borderTop: `1px solid ${TOKENS.border}`,
               display: "flex",
               justifyContent: "space-between",
@@ -3241,15 +3274,27 @@ export default function EditorialLandingPage() {
               color: TOKENS.charcoalMuted,
             }}
           >
-            <div>&copy; {new Date().getFullYear()} Fabricare. All Rights Reserved.</div>
-            <div style={{ display: "flex", gap: 18 }}>
-              <span style={{ cursor: "pointer" }} onClick={() => setLegalModal("privacy")}>
-                Privacy Policy
-              </span>
-              <span>·</span>
-              <span style={{ cursor: "pointer" }} onClick={() => setLegalModal("terms")}>
-                Terms &amp; Conditions
-              </span>
+            <div>ESSDEE FABRICARE &middot; All rights reserved.</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+              <Link href="/privacy-policy" style={{ color: TOKENS.charcoalMuted, textDecoration: "none" }}>
+                Privacy
+              </Link>
+              <span>&middot;</span>
+              <Link href="/terms-and-conditions" style={{ color: TOKENS.charcoalMuted, textDecoration: "none" }}>
+                Terms
+              </Link>
+              <span>&middot;</span>
+              <Link href="/cancellation-refund-policy" style={{ color: TOKENS.charcoalMuted, textDecoration: "none" }}>
+                Refunds
+              </Link>
+              <span>&middot;</span>
+              <Link href="/contact-grievance-policy" style={{ color: TOKENS.charcoalMuted, textDecoration: "none" }}>
+                Grievance Officer
+              </Link>
+              <span>&middot;</span>
+              <Link href="/policies" style={{ color: TOKENS.forest, textDecoration: "none", fontWeight: 600 }}>
+                All Policies &rarr;
+              </Link>
             </div>
           </div>
         </div>
