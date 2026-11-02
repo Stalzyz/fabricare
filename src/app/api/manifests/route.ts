@@ -36,6 +36,13 @@ export const GET = route(async (req, actor) => {
     include: {
       driver: { select: { id: true, name: true, phone: true } },
       vehicle: { select: { id: true, plate: true, kind: true } },
+      items: {
+        include: {
+          garment: {
+            select: { id: true, tagCode: true, garmentType: true, serviceKey: true, productionStage: true },
+          },
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
     take: 50,

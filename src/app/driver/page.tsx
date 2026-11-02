@@ -631,12 +631,11 @@ export default function DriverPage() {
                         onClick={async () => {
                           setLoading(true);
                           try {
+                            const scans = (m.items ?? []).map((i: any) => i.garment?.tagCode).filter(Boolean);
                             const packRes = await fetch(`/api/manifests/${m.id}/pack`, {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({
-                                scans: (m.items ?? []).map((i) => i.garment.tagCode),
-                              }),
+                              body: JSON.stringify(scans.length > 0 ? { scans } : {}),
                             });
                             const packData = await packRes.json();
                             if (packRes.ok) {
