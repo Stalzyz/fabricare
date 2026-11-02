@@ -65,7 +65,7 @@ export default function OrderAssemblyPage() {
       });
 
       const resJson = await res.json();
-      if (res.ok) {
+      if (res.ok && resJson.ok !== false && !resJson.error) {
         setLastScanResult(resJson);
         setScanInput("");
         await loadAssemblyData();
@@ -134,86 +134,126 @@ export default function OrderAssemblyPage() {
         </div>
       }
     >
-      <div style={{ maxWidth: "1400px", margin: "0 auto", paddingBottom: "60px" }}>
+      <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "0 clamp(12px, 2.5vw, 24px) 60px", boxSizing: "border-box" }}>
         {/* Header */}
-        <div style={{ marginBottom: "20px" }}>
+        <div style={{ marginBottom: "16px" }}>
           <h1
             style={{
-              fontSize: "24px",
+              fontSize: "clamp(18px, 3.5vw, 24px)",
               fontWeight: 700,
               color: colors.textPrimary,
               margin: "0 0 4px 0",
               letterSpacing: "-0.02em",
             }}
           >
-            Order Assembly & Garment Consolidator Bay
+            Order Assembly & Garment Consolidator
           </h1>
-          <p style={{ margin: 0, fontSize: "14px", color: colors.textSecondary }}>
+          <p style={{ margin: 0, fontSize: "13px", color: colors.textSecondary }}>
             Rack slot matching engine to ensure 100% of order garments are gathered before bagging and dispatch.
           </p>
         </div>
 
-        {/* Barcode / Tag Scan Intake Bar */}
+        {/* Barcode / Tag Scan Intake Bar - Mobile-First Responsive */}
         <div
           style={{
             backgroundColor: colors.card,
             borderRadius: "12px",
             border: `1px solid ${colors.border}`,
-            padding: "16px 20px",
-            marginBottom: "20px",
+            padding: "clamp(12px, 2.5vw, 16px)",
+            marginBottom: "18px",
             display: "flex",
-            alignItems: "center",
-            gap: "16px",
-            flexWrap: "wrap",
+            flexDirection: "column",
+            gap: "12px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1, minWidth: "300px" }}>
-            <Icons.Scan size={22} style={{ color: colors.accent, flexShrink: 0 }} />
-            <form onSubmit={handleScanSubmit} style={{ flex: 1, display: "flex", gap: "8px" }}>
+          <form
+            onSubmit={handleScanSubmit}
+            style={{
+              display: "flex",
+              gap: "8px",
+              width: "100%",
+              flexWrap: "wrap",
+              alignItems: "stretch",
+            }}
+          >
+            <div style={{ position: "relative", flex: "1 1 200px", minWidth: 0 }}>
               <input
                 ref={inputRef}
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
-                placeholder="Scan Garment QR / Tag Code (e.g. GAR-CBE-01)..."
+                placeholder="Scan or enter Tag Code / Order #..."
                 autoFocus
                 style={{
-                  flex: 1,
-                  padding: "10px 14px",
+                  width: "100%",
+                  height: "44px",
+                  padding: "8px 12px 8px 38px",
                   borderRadius: "8px",
                   border: `1px solid ${colors.border}`,
                   backgroundColor: colors.bg,
                   color: colors.textPrimary,
-                  fontSize: "14px",
-                  fontWeight: 600,
-                  letterSpacing: "0.02em",
+                  fontSize: "16px",
+                  fontWeight: 500,
+                  boxSizing: "border-box",
+                  outline: "none",
                 }}
               />
-              <button
-                type="submit"
-                disabled={isScanning || !scanInput.trim()}
+              <span
                 style={{
-                  padding: "10px 18px",
-                  borderRadius: "8px",
-                  backgroundColor: isDarkMode ? "#2DD4BF" : colors.accent,
-                  color: isDarkMode ? "#0B100E" : "#FFFFFF",
-                  border: "none",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  cursor: "pointer",
+                  position: "absolute",
+                  left: "12px",
+                  top: "13px",
+                  color: colors.accent,
+                  pointerEvents: "none",
+                  display: "flex",
                 }}
               >
-                {isScanning ? "Matching..." : "Scan & Match"}
-              </button>
-            </form>
-          </div>
-
-          <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-            <div style={{ fontSize: "12px", color: colors.textMuted }}>
-              Active Slots: <strong>{data?.stats?.totalActiveOrders || 0}</strong>
+                <Icons.Scan size={18} />
+              </span>
             </div>
-            <div style={{ width: "1px", height: "16px", backgroundColor: colors.border }} />
-            <div style={{ fontSize: "12px", color: colors.success, fontWeight: 700 }}>
-              Ready to Seal: <strong>{data?.stats?.readyToPackCount || 0} Orders</strong>
+            <button
+              type="submit"
+              disabled={isScanning || !scanInput.trim()}
+              style={{
+                flex: "0 0 auto",
+                minWidth: "110px",
+                height: "44px",
+                padding: "0 18px",
+                borderRadius: "8px",
+                backgroundColor: colors.accent,
+                color: "#FFFFFF",
+                border: "none",
+                fontSize: "13.5px",
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+                fontFamily: "inherit",
+              }}
+            >
+              <Icons.Tag size={15} />
+              <span>{isScanning ? "Matching..." : "Scan Tag"}</span>
+            </button>
+          </form>
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "8px",
+              paddingTop: "6px",
+              borderTop: `1px solid ${colors.border}`,
+              fontSize: "12px",
+            }}
+          >
+            <div style={{ color: colors.textMuted }}>
+              Active Slots: <strong style={{ color: colors.textPrimary }}>{data?.stats?.totalActiveOrders || 0}</strong>
+            </div>
+            <div style={{ color: colors.success, fontWeight: 700 }}>
+              Ready to Seal: {data?.stats?.readyToPackCount || 0} Orders
             </div>
           </div>
         </div>

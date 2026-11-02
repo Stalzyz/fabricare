@@ -445,7 +445,7 @@ export function CameraBarcodeScanner({
               border: `1px solid ${colors.border}`,
               backgroundColor: colors.cardSubtle,
               color: colors.textPrimary,
-              fontSize: "13px",
+              fontSize: "16px",
               boxSizing: "border-box",
               fontFamily: "inherit",
               outline: "none",

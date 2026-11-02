@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { route } from "@/lib/api";
-import { assertLocationAccess, accessibleLocationIds } from "@/lib/scope";
+import { assertLocationAccess, accessibleLocationIds, canAccessLocation } from "@/lib/scope";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
 /**
@@ -15,9 +15,9 @@ export const GET = route(async (req, actor) => {
 
   const orgId = actor.organizationId;
 
-  // If no locationId specified, pick first accessible PICKUP_POINT
-  if (!locationId) {
-    const accessible = accessibleLocationIds(actor, "order.read");
+  // If no locationId specified or actor lacks access to requested location, pick first accessible location
+  const accessible = accessibleLocationIds(actor, "order.read");
+  if (!locationId || !canAccessLocation(actor, "order.read", locationId)) {
     const locQuery =
       accessible === "ALL"
         ? { organizationId: orgId, locationType: "PICKUP_POINT" as const }

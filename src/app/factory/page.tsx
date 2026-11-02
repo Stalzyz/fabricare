@@ -77,7 +77,7 @@ export default function FactoryPage() {
   const { isDarkMode, colors } = useTheme();
   const [factories, setFactories] = useState<Location[]>([]);
   const [factoryId, setFactoryId] = useState("");
-  const [tab, setTab] = useState<"overview" | "scan" | "qc">("overview");
+  const [tab, setTab] = useState<"scan" | "overview" | "qc">("scan");
   const [targetStage, setTargetStage] = useState<"IN_PROCESSING" | "QUALITY_CHECK" | "PACKED">("IN_PROCESSING");
   const [scanInput, setScanInput] = useState("");
   const [scannedBatch, setScannedBatch] = useState<string[]>([]);
@@ -241,7 +241,7 @@ export default function FactoryPage() {
       });
 
       const d = await res.json();
-      if (!res.ok) {
+      if (!res.ok || d.ok === false) {
         playTone(200, "square", 0.4);
         setStatusMsg({ text: d.error || "Batch transition failed", error: true });
       } else {
@@ -376,8 +376,8 @@ export default function FactoryPage() {
           }}
         >
           {[
-            { key: "overview", label: "Plant Command", icon: <Icons.Factory size={14} /> },
             { key: "scan", label: "Floor Barcode Scanner", icon: <Icons.Scan size={14} /> },
+            { key: "overview", label: "Plant Command", icon: <Icons.Factory size={14} /> },
             { key: "qc", label: `QC Inspection (${metrics?.stages?.QUALITY_CHECK ?? 0})`, icon: <Icons.CheckCircle size={14} /> },
           ].map((t) => (
             <button
@@ -498,30 +498,32 @@ export default function FactoryPage() {
 
       {/* ─── Main Body ─── */}
       <div style={{ padding: "clamp(14px, 2vw, 24px) clamp(12px, 2.5vw, 32px)", maxWidth: "1300px", margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
-        {/* Stage Metric Counters */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 24 }}>
-          {STAGES.map((s) => {
-            const count = metrics?.stages?.[s.key] ?? 0;
-            return (
-              <div
-                key={s.key}
-                style={{
-                  backgroundColor: colors.card,
-                  padding: 16,
-                  borderRadius: 10,
-                  border: `1px solid ${colors.border}`,
-                }}
-              >
-                <div style={{ fontSize: 11, color: colors.textMuted, textTransform: "uppercase", fontWeight: 600 }}>
-                  {s.label}
+        {/* Stage Metric Counters - Shown in Overview */}
+        {tab === "overview" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 24 }}>
+            {STAGES.map((s) => {
+              const count = metrics?.stages?.[s.key] ?? 0;
+              return (
+                <div
+                  key={s.key}
+                  style={{
+                    backgroundColor: colors.card,
+                    padding: 16,
+                    borderRadius: 10,
+                    border: `1px solid ${colors.border}`,
+                  }}
+                >
+                  <div style={{ fontSize: 11, color: colors.textMuted, textTransform: "uppercase", fontWeight: 600 }}>
+                    {s.label}
+                  </div>
+                  <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4, color: colors.textPrimary }}>
+                    {count}
+                  </div>
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4, color: colors.textPrimary }}>
-                  {count}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* TAB 1: SCAN STATION */}
         {tab === "scan" && (

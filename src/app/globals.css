@@ -1,3 +1,19 @@
+/* ─── Universal iOS Safari Auto-Zoom Prevention ─── */
+/* iOS Safari auto-zooms any input with font-size < 16px. Enforcing 16px on mobile viewports stops auto-zoom permanently */
+@media screen and (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    max-height: 48px;
+  }
+
+  html, body {
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+  }
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }

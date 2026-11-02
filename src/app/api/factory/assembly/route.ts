@@ -20,11 +20,11 @@ export const GET = route(async (req, actor) => {
   });
   const locMap = new Map(locations.map((l) => [l.id, l]));
 
-  // 2. Fetch orders with garments that are currently at the factory
+  // 2. Fetch orders with garments that are currently in plant or transit
   const activeOrders = await db.order.findMany({
     where: {
       organizationId: orgId,
-      status: { in: ["AT_FACTORY", "IN_PROCESSING", "QUALITY_CHECK", "PACKED"] },
+      status: { notIn: ["CANCELLED", "COLLECTED"] },
       deletedAt: null,
     },
     include: {
@@ -102,8 +102,13 @@ export const POST = route(async (req, actor) => {
       const clean = tagCode.trim().toUpperCase();
       let garment = await db.garment.findFirst({
         where: {
-          tagCode: clean,
-          order: { organizationId: orgId },
+          order: { organizationId: orgId, deletedAt: null },
+          OR: [
+            { tagCode: clean },
+            { tagCode: { contains: clean, mode: "insensitive" } },
+            { order: { orderNumber: { equals: clean, mode: "insensitive" } } },
+            { order: { orderNumber: { contains: clean, mode: "insensitive" } } },
+          ],
         },
         include: {
           order: {
@@ -113,31 +118,11 @@ export const POST = route(async (req, actor) => {
             },
           },
         },
+        orderBy: { isAssembled: "asc" },
       });
 
-      if (!garment) {
-        // Fallback: check if the scanned code is an order number
-        garment = await db.garment.findFirst({
-          where: {
-            order: {
-              organizationId: orgId,
-              orderNumber: { equals: clean, mode: "insensitive" },
-            },
-          },
-          include: {
-            order: {
-              include: {
-                customer: true,
-                garments: true,
-              },
-            },
-          },
-          orderBy: { isAssembled: "asc" },
-        });
-      }
-
       if (!garment || !garment.order) {
-        return NextResponse.json({ error: `Garment tag or Order '${tagCode}' not found in active plant queue.` }, { status: 404 });
+        return NextResponse.json({ ok: false, error: `Garment tag or Order '${tagCode}' not found in active plant queue.` }, { status: 200 });
       }
 
       const order = garment.order;

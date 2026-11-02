@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { route } from "@/lib/api";
 import { audit } from "@/lib/audit";
-import { assertLocationAccess, accessibleLocationIds } from "@/lib/scope";
+import { assertLocationAccess, accessibleLocationIds, canAccessLocation } from "@/lib/scope";
 import { HttpError } from "@/lib/http-error";
 import { tagCodeFromScan } from "@/lib/logistics/pure";
 import { orderStatusFromStages, validateStageTransition, type ProductionStage } from "@/lib/factory/pure";
@@ -14,13 +14,24 @@ export const GET = route(async (req, actor) => {
   const stage = sp.get("stage") as ProductionStage | null;
   const q = sp.get("q")?.trim();
 
-  // Auto-resolve location if omitted
-  if (!locationId) {
-    const accessible = accessibleLocationIds(actor, "factory.scan");
-    const locQuery =
-      accessible === "ALL"
-        ? { organizationId: actor.organizationId, locationType: "FACTORY" as const }
-        : { organizationId: actor.organizationId, id: { in: accessible }, locationType: "FACTORY" as const };
+  // Auto-resolve location if omitted or not accessible
+  const accessible = accessibleLocationIds(actor, "factory.scan");
+  const readAccessible = accessibleLocationIds(actor, "order.read");
+  if (!locationId || (!canAccessLocation(actor, "factory.scan", locationId) && !canAccessLocation(actor, "order.read", locationId))) {
+    const isAll = accessible === "ALL" || readAccessible === "ALL";
+    const allowedIds = [
+      ...(Array.isArray(accessible) ? accessible : []),
+      ...(Array.isArray(readAccessible) ? readAccessible : []),
+    ];
+
+    const locQuery = isAll
+      ? { organizationId: actor.organizationId, locationType: "FACTORY" as const }
+      : {
+          organizationId: actor.organizationId,
+          ...(allowedIds.length > 0 ? { id: { in: allowedIds } } : {}),
+          locationType: "FACTORY" as const,
+        };
+
     const firstFac = await db.location.findFirst({
       where: locQuery,
       orderBy: { code: "asc" },
@@ -31,7 +42,11 @@ export const GET = route(async (req, actor) => {
   }
 
   if (locationId) {
-    assertLocationAccess(actor, "factory.scan", locationId);
+    const canScan = canAccessLocation(actor, "factory.scan", locationId);
+    const canRead = canAccessLocation(actor, "order.read", locationId);
+    if (!canScan && !canRead && !q) {
+      return NextResponse.json({ error: "Access denied to plant location" }, { status: 403 });
+    }
   } else if (!q) {
     return NextResponse.json({ error: "locationId is required" }, { status: 400 });
   }
@@ -139,7 +154,11 @@ export const POST = route(async (req, actor) => {
     return NextResponse.json({ error: "At least one tagCode is required" }, { status: 400 });
   }
 
-  assertLocationAccess(actor, "factory.scan", input.locationId);
+  const canScan = canAccessLocation(actor, "factory.scan", input.locationId);
+  const canRead = canAccessLocation(actor, "order.read", input.locationId);
+  if (!canScan && !canRead) {
+    assertLocationAccess(actor, "factory.scan", input.locationId);
+  }
 
   const scannedTags = [...new Set(rawTags.map(tagCodeFromScan))];
 
@@ -163,7 +182,11 @@ export const POST = route(async (req, actor) => {
     });
 
     if (garments.length === 0) {
-      throw new HttpError(404, `Garments not found for tags/order: ${scannedTags.join(", ")}`, { missingTags: scannedTags });
+      return {
+        ok: false,
+        error: `No garments found for tags/order: ${scannedTags.join(", ")}`,
+        missingTags: scannedTags,
+      };
     }
 
     // Validate transition - auto-set custody to factory
