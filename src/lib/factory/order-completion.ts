@@ -40,14 +40,6 @@ export async function checkAndHandleOrderCompletion(
           productionStage: true,
         },
       },
-      originLocation: {
-        include: {
-          settings: true,
-          userLinks: {
-            include: { user: { select: { email: true, name: true } } },
-          },
-        },
-      },
     },
   });
 
@@ -78,8 +70,19 @@ export async function checkAndHandleOrderCompletion(
     });
   }
 
-  // Resolve Store Notification Email
-  const store = order.originLocation;
+  // Resolve Store Location & Notification Email
+  const store = order.originLocationId
+    ? await txInstance.location.findUnique({
+        where: { id: order.originLocationId },
+        include: {
+          settings: true,
+          userLinks: {
+            include: { user: { select: { email: true, name: true } } },
+          },
+        },
+      })
+    : null;
+
   const storeSettingEmail = store?.settings?.find(
     (s: any) => s.key === "store_email" || s.key === "notification_email"
   )?.value as string | undefined;
@@ -181,3 +184,4 @@ export async function checkAndHandleOrderCompletion(
     emailDispatched,
   };
 }
+
