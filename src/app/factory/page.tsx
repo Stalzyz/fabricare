@@ -456,12 +456,17 @@ export default function FactoryPage() {
   }
 
   function handleQcScan(tag: string) {
-    const found = garments.find((g) => g.tagCode.toUpperCase() === tag.toUpperCase());
+    const clean = tag.trim().toUpperCase();
+    const found = garments.find((g) => g.tagCode?.toUpperCase() === clean);
     if (found) {
-      setQcGarment(found);
-      setStatusMsg({ text: `QC inspection loaded for ${found.tagCode} (${found.garmentType})`, error: false });
+      if (found.productionStage === "QUALITY_CHECK") {
+        setActiveGarmentDetail(found);
+        setStatusMsg({ text: `QC inspection loaded for ${found.tagCode} (${found.garmentType}). Click 'Pass to Packing' or 'Rework'.`, error: false });
+      } else {
+        setStatusMsg({ text: `Garment ${found.tagCode} is currently in ${found.productionStage}, not in QUALITY_CHECK`, error: true });
+      }
     } else {
-      setStatusMsg({ text: `Tag ${tag} not found in factory queue`, error: true });
+      setStatusMsg({ text: `Tag ${clean} not found in factory queue`, error: true });
     }
   }
 
@@ -511,8 +516,9 @@ export default function FactoryPage() {
     }
   }
 
-  async function handleQc(action: "PASS" | "REWORK") {
-    if (!qcGarment || !factoryId) return;
+  async function handleQc(action: "PASS" | "REWORK", targetGarment?: Garment | null) {
+    const garment = targetGarment || qcGarment;
+    if (!garment || !factoryId) return;
     setLoading(true);
     setStatusMsg(null);
 
@@ -522,7 +528,7 @@ export default function FactoryPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           locationId: factoryId,
-          garmentId: qcGarment.id,
+          garmentId: garment.id,
           decision: action,
           action,
           reason: action === "REWORK" ? qcReason : undefined,
@@ -535,12 +541,23 @@ export default function FactoryPage() {
       if (!res.ok) {
         setStatusMsg({ text: d.error || "QC action failed", error: true });
       } else {
-        setStatusMsg({
-          text: action === "PASS" ? `Garment ${qcGarment.tagCode} passed QC & queued for packing.` : `Garment ${qcGarment.tagCode} returned for rework.`,
-          error: false,
-        });
+        if (d.orderCompletion?.isCompleted) {
+          playTone(600, "sine", 0.15);
+          setStatusMsg({
+            text: `Order #${d.orderCompletion.orderNumber} is 100% finished! Moved to delivery staging and notice emailed to ${d.orderCompletion.storeName}.`,
+            error: false,
+          });
+        } else {
+          setStatusMsg({
+            text: action === "PASS" ? `Garment ${garment.tagCode} passed QC & queued for packing.` : `Garment ${garment.tagCode} returned for rework.`,
+            error: false,
+          });
+        }
         setQcGarment(null);
         setQcNote("");
+        if (activeGarmentDetail?.id === garment.id) {
+          setActiveGarmentDetail(null);
+        }
         refreshData();
       }
     } catch {
@@ -2177,6 +2194,96 @@ export default function FactoryPage() {
                 }))}
               />
 
+              {/* Scanned Garment Quick QC Action Card */}
+              {activeGarmentDetail && activeGarmentDetail.productionStage === "QUALITY_CHECK" && (
+                <div
+                  style={{
+                    backgroundColor: colors.cardSubtle,
+                    border: `1px solid ${colors.accent}`,
+                    borderRadius: 8,
+                    padding: "14px 18px",
+                    marginBottom: 16,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    <span style={{ fontWeight: 700, fontFamily: "monospace", color: colors.accent, fontSize: 15 }}>
+                      {activeGarmentDetail.tagCode}
+                    </span>
+                    <span style={{ fontSize: 13, color: colors.textPrimary, fontWeight: 600 }}>
+                      {activeGarmentDetail.garmentType} {activeGarmentDetail.colour ? `(${activeGarmentDetail.colour})` : ""} · {activeGarmentDetail.serviceKey}
+                    </span>
+                    <span style={{ fontSize: 12, color: colors.textSecondary }}>
+                      Order #{activeGarmentDetail.order?.orderNumber}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => handleQc("PASS", activeGarmentDetail)}
+                      style={{
+                        padding: "8px 16px",
+                        backgroundColor: colors.success,
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: 6,
+                        fontWeight: 600,
+                        fontSize: 12,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontFamily: "inherit",
+                      }}
+                    >
+                      <Icons.Check size={14} />
+                      <span>Pass to Packing</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQcGarment(activeGarmentDetail)}
+                      style={{
+                        padding: "8px 16px",
+                        backgroundColor: colors.danger,
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: 6,
+                        fontWeight: 600,
+                        fontSize: 12,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontFamily: "inherit",
+                      }}
+                    >
+                      <Icons.Close size={14} />
+                      <span>Flag for Rework</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveGarmentDetail(null)}
+                      style={{
+                        padding: "8px 10px",
+                        backgroundColor: colors.card,
+                        color: colors.textMuted,
+                        border: `1px solid ${colors.border}`,
+                        borderRadius: 6,
+                        cursor: "pointer",
+                      }}
+                      title="Dismiss"
+                    >
+                      <Icons.Close size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div
                 style={{
                   backgroundColor: colors.card,
@@ -2357,9 +2464,10 @@ export default function FactoryPage() {
 
                           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
                             <button
-                              onClick={() => {
-                                setQcGarment(g);
-                                handleQc("PASS");
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleQc("PASS", g);
                               }}
                               style={{
                                 flex: 1,
@@ -2382,7 +2490,11 @@ export default function FactoryPage() {
                               <span>Pass to Packing</span>
                             </button>
                             <button
-                              onClick={() => setQcGarment(g)}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setQcGarment(g);
+                              }}
                               style={{
                                 flex: 1,
                                 padding: "8px",
@@ -2621,7 +2733,8 @@ export default function FactoryPage() {
                         Cancel
                       </button>
                       <button
-                        onClick={() => handleQc("REWORK")}
+                        type="button"
+                        onClick={() => handleQc("REWORK", qcGarment)}
                         style={{ flex: 1, padding: 10, background: colors.danger, color: "#fff", border: "none", borderRadius: 6, fontWeight: 600, cursor: "pointer", fontSize: 13 }}
                       >
                         Send Back to Wash
