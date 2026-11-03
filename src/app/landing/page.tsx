@@ -1112,386 +1112,14 @@ export default function EditorialLandingPage() {
           </div>
         </section>
 
-        {/* ─── 3. INTRODUCTION SECTION (ASYMMETRICAL TWO-COLUMN) ─── */}
-        <section
-          id="about"
-          style={{
-            maxWidth: 1440,
-            margin: "0 auto",
-            padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
-            borderTop: `1px solid ${TOKENS.border}`,
-          }}
-        >
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))",
-              gap: "clamp(36px, 6vw, 80px)",
-              alignItems: "center",
-            }}
-          >
-            {/* Left Column: Typography & Story */}
-            <div>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  letterSpacing: "0.2em",
-                  textTransform: "uppercase",
-                  color: TOKENS.charcoalMuted,
-                  marginBottom: 16,
-                }}
-              >
-                01 · THE PHILOSOPHY
-              </div>
-
-              <h2
-                style={{
-                  fontSize: "clamp(30px, 4vw, 50px)",
-                  fontWeight: 700,
-                  letterSpacing: "-0.025em",
-                  lineHeight: 1.18,
-                  color: TOKENS.forest,
-                  margin: "0 0 24px",
-                }}
-              >
-                Good clothes deserve <br />
-                good care.
-              </h2>
-
-              <p
-                style={{
-                  fontSize: "clamp(16px, 1.8vw, 18px)",
-                  fontWeight: 400,
-                  lineHeight: 1.7,
-                  color: TOKENS.charcoalLight,
-                  margin: "0 0 20px",
-                }}
-              >
-                Laundry is part of everyday life. We make it easier.
-              </p>
-
-              <p
-                style={{
-                  fontSize: "clamp(14px, 1.5vw, 16px)",
-                  lineHeight: 1.75,
-                  color: TOKENS.charcoalMuted,
-                  margin: "0 0 36px",
-                }}
-              >
-                Fabricare offers reliable laundry, ironing and dry-cleaning services with careful handling and convenient collection points. From daily clothes to delicate fabrics, we keep things clean, simple and hassle-free.
-              </p>
-
-              {/* Editorial Metric Points */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: 16,
-                  paddingTop: 24,
-                  borderTop: `1px solid ${TOKENS.border}`,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 28, fontWeight: 700, color: TOKENS.forest, fontFamily: "monospace" }}>04+</div>
-                  <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, marginTop: 4 }}>Neighbourhood Stores</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 28, fontWeight: 700, color: TOKENS.forest, fontFamily: "monospace" }}>100%</div>
-                  <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, marginTop: 4 }}>Centralized Plant QC</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 28, fontWeight: 700, color: TOKENS.forest, fontFamily: "monospace" }}>24–48h</div>
-                  <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, marginTop: 4 }}>Reliable Turnaround</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Large Supporting Photograph */}
-            <div>
-              <div
-                style={{
-                  borderRadius: "clamp(16px, 2vw, 20px)",
-                  overflow: "hidden",
-                  backgroundColor: TOKENS.white,
-                  border: `1px solid ${TOKENS.border}`,
-                  position: "relative",
-                  boxShadow: "0 20px 40px -15px rgba(36, 38, 34, 0.05)",
-                }}
-              >
-                <img
-                  src={IMAGES.intro}
-                  alt="Garment specialist inspecting fabric seam"
-                  loading="lazy"
-                  style={{
-                    width: "100%",
-                    height: "clamp(380px, 50vh, 560px)",
-                    objectFit: "cover",
-                    display: "block",
-                  }}
-                />
-                <div
-                  style={{
-                    padding: "16px 20px",
-                    backgroundColor: TOKENS.white,
-                    borderTop: `1px solid ${TOKENS.border}`,
-                    fontSize: 12,
-                    color: TOKENS.charcoalMuted,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <span>Meticulous garment inspection prior to processing</span>
-                  <span style={{ fontFamily: "monospace", fontWeight: 600 }}>CBE FACILITY</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ─── 4. SERVICE CARDS (PREMIUM IMAGE CARDS) ─── */}
-        <section
-          id="services"
-          style={{
-            maxWidth: 1440,
-            margin: "0 auto",
-            padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
-            borderTop: `1px solid ${TOKENS.border}`,
-          }}
-        >
-          {/* Section Header */}
-          <div style={{ maxWidth: 720, marginBottom: "clamp(36px, 5vw, 56px)" }}>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                color: TOKENS.charcoalMuted,
-                marginBottom: 12,
-              }}
-            >
-              02 · OUR SERVICES
-            </div>
-            <h2
-              style={{
-                fontSize: "clamp(28px, 4vw, 46px)",
-                fontWeight: 700,
-                letterSpacing: "-0.025em",
-                lineHeight: 1.2,
-                color: TOKENS.forest,
-                margin: 0,
-              }}
-            >
-              Care for every kind of clothing.
-            </h2>
-          </div>
-
-          {/* 6 Image Service Cards */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
-              gap: "clamp(20px, 3vw, 32px)",
-            }}
-          >
-            {SERVICES_DATA.map((srv) => (
-              <div
-                key={srv.number}
-                className="fabricare-service-card"
-                onClick={() => setActiveServiceModal(srv)}
-                style={{
-                  backgroundColor: TOKENS.white,
-                  borderRadius: 16,
-                  border: `1px solid ${TOKENS.border}`,
-                  overflow: "hidden",
-                  cursor: "pointer",
-                  display: "flex",
-                  flexDirection: "column",
-                  transition: "border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease",
-                }}
-              >
-                {/* Image Container with Restrained Scale on Hover */}
-                <div style={{ overflow: "hidden", height: 260, position: "relative" }}>
-                  <img
-                    src={srv.image}
-                    alt={srv.title}
-                    loading="lazy"
-                    className="fabricare-card-img"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      transition: "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
-                    }}
-                  />
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: 14,
-                      left: 14,
-                      fontFamily: "monospace",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      backgroundColor: "rgba(248, 247, 243, 0.92)",
-                      color: TOKENS.charcoal,
-                      padding: "3px 8px",
-                      borderRadius: 4,
-                      letterSpacing: "0.05em",
-                      backdropFilter: "blur(6px)",
-                    }}
-                  >
-                    {srv.number}
-                  </span>
-                </div>
-
-                {/* Card Content */}
-                <div style={{ padding: "22px 24px 24px", display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "space-between" }}>
-                  <div>
-                    <h3 style={{ fontSize: 20, fontWeight: 600, color: TOKENS.forest, margin: "0 0 8px" }}>
-                      {srv.title}
-                    </h3>
-                    <p style={{ fontSize: 14, color: TOKENS.charcoalLight, lineHeight: 1.55, margin: 0 }}>
-                      {srv.description}
-                    </p>
-                  </div>
-
-                  {/* Simple Arrow Link */}
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      marginTop: 22,
-                      paddingTop: 16,
-                      borderTop: `1px solid ${TOKENS.border}`,
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: TOKENS.forest,
-                    }}
-                  >
-                    <span>View Care Details</span>
-                    <span className="fabricare-arrow-icon" style={{ transition: "transform 0.25s ease" }}>
-                      <Icons.ArrowRight size={14} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ─── 5. HOW IT WORKS (THREE SIMPLE STEPS) ─── */}
-        <section
-          id="how-it-works"
-          style={{
-            backgroundColor: TOKENS.surfaceSubtle,
-            borderTop: `1px solid ${TOKENS.border}`,
-            borderBottom: `1px solid ${TOKENS.border}`,
-            padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
-          }}
-        >
-          <div style={{ maxWidth: 1440, margin: "0 auto" }}>
-            <div style={{ maxWidth: 640, marginBottom: "clamp(36px, 5vw, 64px)" }}>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  letterSpacing: "0.2em",
-                  textTransform: "uppercase",
-                  color: TOKENS.charcoalMuted,
-                  marginBottom: 12,
-                }}
-              >
-                03 · THE PROCESS
-              </div>
-              <h2
-                style={{
-                  fontSize: "clamp(28px, 4vw, 46px)",
-                  fontWeight: 700,
-                  letterSpacing: "-0.025em",
-                  lineHeight: 1.2,
-                  color: TOKENS.forest,
-                  margin: "0 0 14px",
-                }}
-              >
-                Three simple steps.
-              </h2>
-              <p style={{ fontSize: 15, color: TOKENS.charcoalLight, lineHeight: 1.6, margin: 0 }}>
-                Garments from every neighbourhood store are routed directly to our centralized eco-facility for professional cleaning and return fresh.
-              </p>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-                gap: 28,
-              }}
-            >
-              {[
-                {
-                  step: "01",
-                  title: "Drop Off",
-                  description: "Visit your nearest Fabricare pickup point and hand over your clothes. Our staff registers your preferences, attaches individual garment barcodes, and confirms care details.",
-                },
-                {
-                  step: "02",
-                  title: "We Take Care",
-                  description: "Your garments are sent to our central facility for cleaning, finishing and quality checks. Industrial steam presses and fabric-matched detergents restore pristine condition.",
-                },
-                {
-                  step: "03",
-                  title: "Pick Up Fresh",
-                  description: "Collect your clean, neatly finished clothes from your selected pickup point. Simple as that. You receive automated alerts as soon as your batch is packed and ready.",
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  style={{
-                    backgroundColor: TOKENS.white,
-                    borderRadius: 16,
-                    border: `1px solid ${TOKENS.border}`,
-                    padding: "36px 32px",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontFamily: "monospace",
-                      fontSize: 40,
-                      fontWeight: 700,
-                      color: TOKENS.sage,
-                      marginBottom: 20,
-                      letterSpacing: "-0.02em",
-                    }}
-                  >
-                    {item.step}
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: 22, fontWeight: 600, color: TOKENS.forest, margin: "0 0 12px" }}>
-                      {item.title}
-                    </h3>
-                    <p style={{ fontSize: 14, color: TOKENS.charcoalLight, lineHeight: 1.7, margin: 0 }}>
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ─── 6. MULTIPLE PICKUP POINTS (LOCATION FINDER & INTERACTIVE MAP) ─── */}
+        {/* ─── 2. MULTIPLE PICKUP POINTS (LOCATION FINDER & INTERACTIVE MAP) ─── */}
         <section
           id="locations"
           style={{
             maxWidth: 1440,
             margin: "0 auto",
             padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
+            borderTop: `1px solid ${TOKENS.border}`,
           }}
         >
           {/* Header */}
@@ -1506,7 +1134,7 @@ export default function EditorialLandingPage() {
                 marginBottom: 12,
               }}
             >
-              04 · MULTIPLE PICKUP POINTS
+              02 · MULTIPLE PICKUP POINTS
             </div>
             <div
               style={{
@@ -1903,6 +1531,379 @@ export default function EditorialLandingPage() {
                   </a>
                 </div>
               )}
+            </div>
+          </div>
+        </section>
+
+        {/* ─── 3. INTRODUCTION SECTION (ASYMMETRICAL TWO-COLUMN) ─── */}
+        <section
+          id="about"
+          style={{
+            maxWidth: 1440,
+            margin: "0 auto",
+            padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
+            borderTop: `1px solid ${TOKENS.border}`,
+          }}
+        >
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))",
+              gap: "clamp(36px, 6vw, 80px)",
+              alignItems: "center",
+            }}
+          >
+            {/* Left Column: Typography & Story */}
+            <div>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  letterSpacing: "0.2em",
+                  textTransform: "uppercase",
+                  color: TOKENS.charcoalMuted,
+                  marginBottom: 16,
+                }}
+              >
+                01 · THE PHILOSOPHY
+              </div>
+
+              <h2
+                style={{
+                  fontSize: "clamp(30px, 4vw, 50px)",
+                  fontWeight: 700,
+                  letterSpacing: "-0.025em",
+                  lineHeight: 1.18,
+                  color: TOKENS.forest,
+                  margin: "0 0 24px",
+                }}
+              >
+                Good clothes deserve <br />
+                good care.
+              </h2>
+
+              <p
+                style={{
+                  fontSize: "clamp(16px, 1.8vw, 18px)",
+                  fontWeight: 400,
+                  lineHeight: 1.7,
+                  color: TOKENS.charcoalLight,
+                  margin: "0 0 20px",
+                }}
+              >
+                Laundry is part of everyday life. We make it easier.
+              </p>
+
+              <p
+                style={{
+                  fontSize: "clamp(14px, 1.5vw, 16px)",
+                  lineHeight: 1.75,
+                  color: TOKENS.charcoalMuted,
+                  margin: "0 0 36px",
+                }}
+              >
+                Fabricare offers reliable laundry, ironing and dry-cleaning services with careful handling and convenient collection points. From daily clothes to delicate fabrics, we keep things clean, simple and hassle-free.
+              </p>
+
+              {/* Editorial Metric Points */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gap: 16,
+                  paddingTop: 24,
+                  borderTop: `1px solid ${TOKENS.border}`,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 28, fontWeight: 700, color: TOKENS.forest, fontFamily: "monospace" }}>04+</div>
+                  <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, marginTop: 4 }}>Neighbourhood Stores</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 28, fontWeight: 700, color: TOKENS.forest, fontFamily: "monospace" }}>100%</div>
+                  <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, marginTop: 4 }}>Centralized Plant QC</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 28, fontWeight: 700, color: TOKENS.forest, fontFamily: "monospace" }}>24–48h</div>
+                  <div style={{ fontSize: 12, color: TOKENS.charcoalMuted, marginTop: 4 }}>Reliable Turnaround</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Large Supporting Photograph */}
+            <div>
+              <div
+                style={{
+                  borderRadius: "clamp(16px, 2vw, 20px)",
+                  overflow: "hidden",
+                  backgroundColor: TOKENS.white,
+                  border: `1px solid ${TOKENS.border}`,
+                  position: "relative",
+                  boxShadow: "0 20px 40px -15px rgba(36, 38, 34, 0.05)",
+                }}
+              >
+                <img
+                  src={IMAGES.intro}
+                  alt="Garment specialist inspecting fabric seam"
+                  loading="lazy"
+                  style={{
+                    width: "100%",
+                    height: "clamp(380px, 50vh, 560px)",
+                    objectFit: "cover",
+                    display: "block",
+                  }}
+                />
+                <div
+                  style={{
+                    padding: "16px 20px",
+                    backgroundColor: TOKENS.white,
+                    borderTop: `1px solid ${TOKENS.border}`,
+                    fontSize: 12,
+                    color: TOKENS.charcoalMuted,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span>Meticulous garment inspection prior to processing</span>
+                  <span style={{ fontFamily: "monospace", fontWeight: 600 }}>CBE FACILITY</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ─── 4. SERVICE CARDS (PREMIUM IMAGE CARDS) ─── */}
+        <section
+          id="services"
+          style={{
+            maxWidth: 1440,
+            margin: "0 auto",
+            padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
+            borderTop: `1px solid ${TOKENS.border}`,
+          }}
+        >
+          {/* Section Header */}
+          <div style={{ maxWidth: 720, marginBottom: "clamp(36px, 5vw, 56px)" }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+                color: TOKENS.charcoalMuted,
+                marginBottom: 12,
+              }}
+            >
+              02 · OUR SERVICES
+            </div>
+            <h2
+              style={{
+                fontSize: "clamp(28px, 4vw, 46px)",
+                fontWeight: 700,
+                letterSpacing: "-0.025em",
+                lineHeight: 1.2,
+                color: TOKENS.forest,
+                margin: 0,
+              }}
+            >
+              Care for every kind of clothing.
+            </h2>
+          </div>
+
+          {/* 6 Image Service Cards */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
+              gap: "clamp(20px, 3vw, 32px)",
+            }}
+          >
+            {SERVICES_DATA.map((srv) => (
+              <div
+                key={srv.number}
+                className="fabricare-service-card"
+                onClick={() => setActiveServiceModal(srv)}
+                style={{
+                  backgroundColor: TOKENS.white,
+                  borderRadius: 16,
+                  border: `1px solid ${TOKENS.border}`,
+                  overflow: "hidden",
+                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column",
+                  transition: "border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease",
+                }}
+              >
+                {/* Image Container with Restrained Scale on Hover */}
+                <div style={{ overflow: "hidden", height: 260, position: "relative" }}>
+                  <img
+                    src={srv.image}
+                    alt={srv.title}
+                    loading="lazy"
+                    className="fabricare-card-img"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      transition: "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: 14,
+                      left: 14,
+                      fontFamily: "monospace",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      backgroundColor: "rgba(248, 247, 243, 0.92)",
+                      color: TOKENS.charcoal,
+                      padding: "3px 8px",
+                      borderRadius: 4,
+                      letterSpacing: "0.05em",
+                      backdropFilter: "blur(6px)",
+                    }}
+                  >
+                    {srv.number}
+                  </span>
+                </div>
+
+                {/* Card Content */}
+                <div style={{ padding: "22px 24px 24px", display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "space-between" }}>
+                  <div>
+                    <h3 style={{ fontSize: 20, fontWeight: 600, color: TOKENS.forest, margin: "0 0 8px" }}>
+                      {srv.title}
+                    </h3>
+                    <p style={{ fontSize: 14, color: TOKENS.charcoalLight, lineHeight: 1.55, margin: 0 }}>
+                      {srv.description}
+                    </p>
+                  </div>
+
+                  {/* Simple Arrow Link */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginTop: 22,
+                      paddingTop: 16,
+                      borderTop: `1px solid ${TOKENS.border}`,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: TOKENS.forest,
+                    }}
+                  >
+                    <span>View Care Details</span>
+                    <span className="fabricare-arrow-icon" style={{ transition: "transform 0.25s ease" }}>
+                      <Icons.ArrowRight size={14} />
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ─── 5. HOW IT WORKS (THREE SIMPLE STEPS) ─── */}
+        <section
+          id="how-it-works"
+          style={{
+            backgroundColor: TOKENS.surfaceSubtle,
+            borderTop: `1px solid ${TOKENS.border}`,
+            borderBottom: `1px solid ${TOKENS.border}`,
+            padding: "clamp(60px, 8vw, 120px) clamp(20px, 4.5vw, 64px)",
+          }}
+        >
+          <div style={{ maxWidth: 1440, margin: "0 auto" }}>
+            <div style={{ maxWidth: 640, marginBottom: "clamp(36px, 5vw, 64px)" }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  letterSpacing: "0.2em",
+                  textTransform: "uppercase",
+                  color: TOKENS.charcoalMuted,
+                  marginBottom: 12,
+                }}
+              >
+                03 · THE PROCESS
+              </div>
+              <h2
+                style={{
+                  fontSize: "clamp(28px, 4vw, 46px)",
+                  fontWeight: 700,
+                  letterSpacing: "-0.025em",
+                  lineHeight: 1.2,
+                  color: TOKENS.forest,
+                  margin: "0 0 14px",
+                }}
+              >
+                Three simple steps.
+              </h2>
+              <p style={{ fontSize: 15, color: TOKENS.charcoalLight, lineHeight: 1.6, margin: 0 }}>
+                Garments from every neighbourhood store are routed directly to our centralized eco-facility for professional cleaning and return fresh.
+              </p>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                gap: 28,
+              }}
+            >
+              {[
+                {
+                  step: "01",
+                  title: "Drop Off",
+                  description: "Visit your nearest Fabricare pickup point and hand over your clothes. Our staff registers your preferences, attaches individual garment barcodes, and confirms care details.",
+                },
+                {
+                  step: "02",
+                  title: "We Take Care",
+                  description: "Your garments are sent to our central facility for cleaning, finishing and quality checks. Industrial steam presses and fabric-matched detergents restore pristine condition.",
+                },
+                {
+                  step: "03",
+                  title: "Pick Up Fresh",
+                  description: "Collect your clean, neatly finished clothes from your selected pickup point. Simple as that. You receive automated alerts as soon as your batch is packed and ready.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  style={{
+                    backgroundColor: TOKENS.white,
+                    borderRadius: 16,
+                    border: `1px solid ${TOKENS.border}`,
+                    padding: "36px 32px",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontFamily: "monospace",
+                      fontSize: 40,
+                      fontWeight: 700,
+                      color: TOKENS.sage,
+                      marginBottom: 20,
+                      letterSpacing: "-0.02em",
+                    }}
+                  >
+                    {item.step}
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: 22, fontWeight: 600, color: TOKENS.forest, margin: "0 0 12px" }}>
+                      {item.title}
+                    </h3>
+                    <p style={{ fontSize: 14, color: TOKENS.charcoalLight, lineHeight: 1.7, margin: 0 }}>
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
