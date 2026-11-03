@@ -97,3 +97,41 @@ describe("dispatch readiness", () => {
     expect(isReadyForDispatch({ custodyState: "AT_PICKUP", productionStage: "PACKED" })).toBe(false);
   });
 });
+
+describe("pickup store delivery notification", () => {
+  it("compiles text and email notifications when all garments are packed", async () => {
+    const { compileWhatsAppText, compileEmailHtml } = await import("@/lib/notifications/pure");
+    const event = {
+      name: "store.order_ready_for_delivery" as const,
+      data: {
+        orderId: "ord_100",
+        orderNumber: "ORD-9999",
+        organizationId: "org_1",
+        customerName: "Rahul Sharma",
+        customerMobile: "+919876543210",
+        storeName: "Central Store",
+        storeCode: "CS01",
+        storeEmail: "store.cs01@fabricare.in",
+        garmentCount: 2,
+        garments: [
+          { tagCode: "TAG-001", garmentType: "Shirt", serviceKey: "DRY_CLEAN", colour: "Blue" },
+          { tagCode: "TAG-002", garmentType: "Trouser", serviceKey: "STEAM_PRESS", colour: "Black" },
+        ],
+        finishedAt: new Date().toISOString(),
+      },
+    };
+
+    const text = compileWhatsAppText(event);
+    expect(text).toContain("ORD-9999");
+    expect(text).toContain("Central Store");
+    expect(text).toContain("All 2 garments have completed processing");
+
+    const email = compileEmailHtml(event);
+    expect(email.subject).toContain("ORD-9999");
+    expect(email.html).toContain("ORD-9999");
+    expect(email.html).toContain("Rahul Sharma");
+    expect(email.html).toContain("TAG-001");
+    expect(email.html).toContain("TAG-002");
+    expect(email.html).toContain("Order Ready for Store Delivery");
+  });
+});

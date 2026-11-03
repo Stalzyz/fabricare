@@ -7,6 +7,7 @@ import { assertLocationAccess } from "@/lib/scope";
 import { HttpError } from "@/lib/http-error";
 import { evaluateQc, orderStatusFromStages, type ProductionStage } from "@/lib/factory/pure";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
+import { checkAndHandleOrderCompletion } from "@/lib/factory/order-completion";
 
 const qcSchema = z.object({
   locationId: z.string().optional(),
@@ -122,6 +123,11 @@ export const POST = route(async (req, actor) => {
       });
     }
 
+    // Check if order is 100% finished to trigger store delivery notice
+    const orderCompletion = nextStage === "PACKED"
+      ? await checkAndHandleOrderCompletion(garment.orderId, actor, tx)
+      : null;
+
     await audit(
       {
         organizationId: actor.organizationId,
@@ -136,6 +142,7 @@ export const POST = route(async (req, actor) => {
           nextStage,
           reworkCount: updated.reworkCount,
           qcNote,
+          orderCompletion,
         },
         ip: req.headers.get("x-forwarded-for"),
       },
@@ -153,6 +160,7 @@ export const POST = route(async (req, actor) => {
       reworkCount: updated.reworkCount,
       qcNote,
       order: garment.order,
+      orderCompletion,
     };
   });
 

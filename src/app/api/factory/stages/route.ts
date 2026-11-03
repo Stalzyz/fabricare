@@ -7,6 +7,7 @@ import { assertLocationAccess, accessibleLocationIds, canAccessLocation } from "
 import { HttpError } from "@/lib/http-error";
 import { tagCodeFromScan } from "@/lib/logistics/pure";
 import { orderStatusFromStages, validateStageTransition, type ProductionStage } from "@/lib/factory/pure";
+import { checkAndHandleOrderCompletion } from "@/lib/factory/order-completion";
 
 export const GET = route(async (req, actor) => {
   const sp = new URL(req.url).searchParams;
@@ -213,7 +214,7 @@ export const GET = route(async (req, actor) => {
 });
 
 const postBodySchema = z.object({
-  action: z.enum(["batch_stage", "receive_inbound", "attach_photo"]).optional(),
+  action: z.enum(["batch_stage", "receive_inbound", "attach_photo", "advance_garment"]).optional(),
   orderId: z.string().optional(),
   orderIds: z.array(z.string()).optional(),
   locationId: z.string().optional(),
@@ -291,7 +292,129 @@ export const POST = route(async (req, actor) => {
     assertLocationAccess(actor, "factory.scan", locationId);
   }
 
-  // 1. One-click / Bulk Inbound Intake Action
+  // 1. Individual Garment-Wise Fulfillment Progression
+  if (input.action === "advance_garment") {
+    const rawId = input.garmentId || (input.tagCodes && input.tagCodes[0]) || (input.scans && input.scans[0]);
+    if (!rawId) {
+      throw new HttpError(400, "garmentId or tagCode is required to advance garment");
+    }
+
+    const cleanTag = tagCodeFromScan(rawId);
+
+    const garment = await db.garment.findFirst({
+      where: {
+        order: { organizationId: actor.organizationId, deletedAt: null },
+        OR: [{ id: rawId }, { tagCode: cleanTag }],
+      },
+      include: {
+        order: {
+          select: { id: true, orderNumber: true, status: true, originLocationId: true },
+        },
+      },
+    });
+
+    if (!garment) {
+      throw new HttpError(404, `Garment not found for tag: ${cleanTag}`);
+    }
+
+    // Determine target stage
+    let nextStage = (input.targetStage || input.stage) as ProductionStage;
+    if (!nextStage) {
+      const current = (garment.productionStage || "RECEIVED") as ProductionStage;
+      if (current === "RECEIVED") nextStage = "IN_PROCESSING";
+      else if (current === "IN_PROCESSING") nextStage = "QUALITY_CHECK";
+      else if (current === "QUALITY_CHECK") nextStage = "PACKED";
+      else nextStage = "PACKED";
+    }
+
+    const result = await db.$transaction(async (tx) => {
+      const updated = await tx.garment.update({
+        where: { id: garment.id },
+        data: {
+          productionStage: nextStage,
+          custodyState: "AT_FACTORY",
+          custodyLocationId: locationId,
+        },
+      });
+
+      await tx.productionLog.create({
+        data: {
+          garmentId: garment.id,
+          stage: nextStage,
+          action: "GARMENT_FULFILLMENT",
+          operatorId: actor.userId,
+          locationId,
+          notes: `Individual garment progression to ${nextStage}`,
+        },
+      });
+
+      // Check if all garments in this order are now PACKED (finished)
+      const orderCompletion = await checkAndHandleOrderCompletion(garment.orderId, actor, tx);
+
+      // If not all finished yet, update intermediate order status
+      if (!orderCompletion.isCompleted) {
+        const orderGarments = await tx.garment.findMany({
+          where: { orderId: garment.orderId },
+          select: { productionStage: true },
+        });
+
+        const intermediate = orderStatusFromStages(
+          orderGarments.map((g) => g.productionStage as ProductionStage),
+          garment.order.status
+        );
+
+        if (intermediate && intermediate !== garment.order.status) {
+          await tx.order.update({
+            where: { id: garment.orderId },
+            data: { status: intermediate as any },
+          });
+
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: garment.orderId,
+              status: intermediate as any,
+              userId: actor.userId,
+              locationId,
+              note: `Progressed to ${intermediate} via garment ${garment.tagCode} update`,
+            },
+          });
+        }
+      }
+
+      await audit(
+        {
+          organizationId: actor.organizationId,
+          userId: actor.userId,
+          locationId,
+          action: "UPDATE",
+          entity: "Garment",
+          entityId: garment.id,
+          after: {
+            tagCode: garment.tagCode,
+            previousStage: garment.productionStage,
+            targetStage: nextStage,
+            orderCompletion,
+          },
+          ip: req.headers.get("x-forwarded-for"),
+        },
+        tx
+      );
+
+      return {
+        garment: updated,
+        orderCompletion,
+      };
+    });
+
+    return NextResponse.json({
+      ok: true,
+      garment: result.garment,
+      targetStage: nextStage,
+      orderCompletion: result.orderCompletion,
+    });
+  }
+
+  // 2. One-click / Bulk Inbound Intake Action
   if (input.action === "receive_inbound") {
     const targetOrderIds = input.orderIds || (input.orderId ? [input.orderId] : []);
     const ordersWhere = targetOrderIds.length > 0
@@ -491,6 +614,15 @@ export const POST = route(async (req, actor) => {
       }
     }
 
+    // Check completion for all affected orders and send delivery dispatch notice if 100% finished
+    const completedOrders: any[] = [];
+    for (const orderId of affectedOrderIds) {
+      const completion = await checkAndHandleOrderCompletion(orderId, actor, tx);
+      if (completion.isCompleted) {
+        completedOrders.push(completion);
+      }
+    }
+
     await audit(
       {
         organizationId: actor.organizationId,
@@ -502,6 +634,7 @@ export const POST = route(async (req, actor) => {
           targetStage,
           scannedCount: scannedTags.length,
           orderUpdates,
+          completedOrders,
         },
         ip: req.headers.get("x-forwarded-for"),
       },
@@ -513,6 +646,7 @@ export const POST = route(async (req, actor) => {
       updatedCount: garments.length,
       stage: targetStage,
       orderUpdates,
+      completedOrders,
     };
   });
 

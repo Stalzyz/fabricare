@@ -81,3 +81,4 @@ export function getGarmentImageInfo(garment?: {
     allPhotos: [{ url: matched, label: `${garment?.garmentType || "Garment"} Reference` }],
   };
 }
+

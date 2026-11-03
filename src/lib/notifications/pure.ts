@@ -97,12 +97,35 @@ export function compileWhatsAppText(event: NotificationEvent): string {
         `• Till Discrepancy: ${isShortage ? "-" : "+"}${formatRupees(Math.abs(d.variancePaise))} (${d.varianceType})`,
       ].join("\n");
     }
+
+    case "store.order_ready_for_delivery": {
+      const d = event.data;
+      return [
+        `[STORE DELIVERY READY] 📦 Order #${d.orderNumber}`,
+        `All ${d.garmentCount} garments have completed processing and are staged for delivery to ${d.storeName} (${d.storeCode}).`,
+        `• Customer: ${d.customerName} (${d.customerMobile})`,
+        `• Items: ${d.garments.map((g) => `${g.tagCode}: ${g.garmentType}`).join(", ")}`,
+        `• Completed At: ${d.finishedAt}`,
+      ].join("\n");
+    }
   }
 }
 
 /** Compiles Meta Cloud API template component variables */
 export function compileWhatsAppTemplatePayload(event: NotificationEvent) {
   switch (event.name) {
+    case "store.order_ready_for_delivery": {
+      const d = event.data;
+      return {
+        templateName: "store_order_ready_v1",
+        parameters: [
+          { type: "text", text: d.storeName },
+          { type: "text", text: d.orderNumber },
+          { type: "text", text: String(d.garmentCount) },
+          { type: "text", text: d.customerName },
+        ],
+      };
+    }
     case "order.booked": {
       const d = event.data;
       return {
@@ -373,6 +396,53 @@ export function compileEmailHtml(event: NotificationEvent): { subject: string; h
                 <strong>Discrepancy / Variance:</strong> ${isShortage ? "-" : "+"}${formatRupees(Math.abs(d.variancePaise))} (${d.varianceType})
               </p>
             </div>
+          </div>
+        `,
+      };
+    }
+
+    case "store.order_ready_for_delivery": {
+      const d = event.data;
+      const itemsList = d.garments
+        .map(
+          (g) =>
+            `<tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 8px 12px; font-family: monospace; font-size: 12px; color: #173D32; font-weight: 700;">${g.tagCode}</td><td style="padding: 8px 12px; font-weight: 600;">${g.garmentType}</td><td style="padding: 8px 12px; color: #64748b;">${g.serviceKey.replace(/_/g, " ")}</td><td style="padding: 8px 12px;">${g.colour || "Standard"}</td></tr>`
+        )
+        .join("");
+
+      return {
+        subject: `[Store Delivery Ready] Order #${d.orderNumber} Completed for ${d.storeName}`,
+        html: `
+          <div style="${containerStyle}">
+            <div style="${headerStyle}">
+              <h1 style="margin: 0; font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase;">Fabricare Central Plant</h1>
+            </div>
+            <h2 style="color: #173D32; margin-top: 22px; font-size: 18px;">Order Ready for Store Delivery</h2>
+            <p>Dear Store Team at <strong>${d.storeName} (${d.storeCode})</strong>,</p>
+            <p>All <strong>${d.garmentCount} garments</strong> for <strong>Order #${d.orderNumber}</strong> have completed factory processing, steam pressing, and quality inspection.</p>
+            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 6px; margin: 16px 0;">
+              <p style="margin: 4px 0;"><strong>Customer:</strong> ${d.customerName} (${d.customerMobile})</p>
+              <p style="margin: 4px 0;"><strong>Destination Store:</strong> ${d.storeName} (${d.storeCode})</p>
+              <p style="margin: 4px 0;"><strong>Completed At:</strong> ${d.finishedAt}</p>
+              <p style="margin: 4px 0; color: #16a34a; font-weight: 700;">Status: Packed & Staged for Delivery Van Dispatch</p>
+            </div>
+            <h3 style="font-size: 14px; margin-top: 18px; margin-bottom: 8px; color: #334155;">Completed Garments Breakdown:</h3>
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+              <thead>
+                <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                  <th style="padding: 8px 12px;">Tag Code</th>
+                  <th style="padding: 8px 12px;">Item</th>
+                  <th style="padding: 8px 12px;">Service</th>
+                  <th style="padding: 8px 12px;">Colour</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsList}
+              </tbody>
+            </table>
+            <p style="margin-top: 20px; font-size: 12px; color: #64748b; line-height: 1.5;">
+              These garments are sealed, tagged, and placed on outbound dispatch racks awaiting vehicle loading. Once delivered to your pickup counter, scan them to notify the customer for handover.
+            </p>
           </div>
         `,
       };

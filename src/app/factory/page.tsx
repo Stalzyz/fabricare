@@ -108,6 +108,56 @@ export default function FactoryPage() {
   const [qcView, setQcView] = useState<"pending" | "packed">("pending");
   const [creatingManifestLoc, setCreatingManifestLoc] = useState<string | null>(null);
 
+  // Garment-Wise Fulfillment Controls
+  const [scanMode, setScanMode] = useState<"individual" | "batch">("individual");
+  const [autoAdvanceOnScan, setAutoAdvanceOnScan] = useState(true);
+  const [activeGarmentFilter, setActiveGarmentFilter] = useState<"ALL" | "RECEIVED" | "IN_PROCESSING" | "QUALITY_CHECK" | "PACKED">("ALL");
+  const [activeGarmentSearch, setActiveGarmentSearch] = useState("");
+  const [advancingGarmentId, setAdvancingGarmentId] = useState<string | null>(null);
+
+  async function handleAdvanceGarment(garmentId: string, stage?: "RECEIVED" | "IN_PROCESSING" | "QUALITY_CHECK" | "PACKED") {
+    if (!factoryId) return;
+    setAdvancingGarmentId(garmentId);
+    try {
+      const res = await fetch("/api/factory/stages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "advance_garment",
+          garmentId,
+          targetStage: stage,
+          locationId: factoryId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to advance garment stage");
+
+      playTone(600, "sine", 0.15);
+
+      if (data.orderCompletion?.isCompleted) {
+        setStatusMsg({
+          text: `Order #${data.orderCompletion.orderNumber} is 100% finished! Moved to delivery staging and notice emailed to ${data.orderCompletion.storeName} (${data.orderCompletion.storeEmail}).`,
+          error: false,
+        });
+      } else {
+        setStatusMsg({
+          text: `Garment ${data.garment?.tagCode} moved to ${data.targetStage}`,
+          error: false,
+        });
+      }
+
+      await refreshData();
+      if (activeGarmentDetail?.id === garmentId) {
+        setActiveGarmentDetail((prev: any) => (prev ? { ...prev, productionStage: data.targetStage } : null));
+      }
+    } catch (err: any) {
+      playTone(250, "sawtooth", 0.3);
+      setStatusMsg({ text: err.message || "Failed to update garment stage", error: true });
+    } finally {
+      setAdvancingGarmentId(null);
+    }
+  }
+
   const inputRef = useRef<HTMLInputElement>(null);
   const stagePhotoInputRef = useRef<HTMLInputElement>(null);
 
@@ -356,9 +406,44 @@ export default function FactoryPage() {
       .catch(() => {});
   }
 
-  function handleDirectScan(tag: string) {
+  async function handleDirectScan(tag: string) {
     if (!tag) return;
     const clean = tag.trim().toUpperCase();
+
+    if (scanMode === "individual") {
+      let g = garments.find((x) => x.tagCode?.toUpperCase() === clean);
+      if (!g) {
+        try {
+          const r = await fetch(
+            factoryId
+              ? `/api/factory/stages?locationId=${factoryId}&q=${encodeURIComponent(clean)}`
+              : `/api/factory/stages?q=${encodeURIComponent(clean)}`
+          );
+          const d = await r.json();
+          if (d.garments && d.garments.length > 0) {
+            g = d.garments[0];
+          }
+        } catch {}
+      }
+
+      if (g) {
+        setActiveGarmentDetail(g);
+        if (autoAdvanceOnScan) {
+          await handleAdvanceGarment(g.id, targetStage);
+        } else {
+          playTone(880, "sine", 0.1);
+          setStatusMsg({
+            text: `Loaded garment ${g.tagCode} (${g.garmentType}). Ready to fulfill.`,
+            error: false,
+          });
+        }
+      } else {
+        playTone(300, "sawtooth", 0.2);
+        setStatusMsg({ text: `Tag ${clean} not found in factory queue`, error: true });
+      }
+      return;
+    }
+
     lookupGarmentDetail(clean);
     if (scannedBatch.includes(clean)) {
       playTone(300, "sawtooth", 0.2);
@@ -380,22 +465,12 @@ export default function FactoryPage() {
     }
   }
 
-  function handleScanAdd(e: React.FormEvent) {
+  async function handleScanAdd(e: React.FormEvent) {
     e.preventDefault();
     const tag = scanInput.trim().toUpperCase();
     if (!tag) return;
-
-    lookupGarmentDetail(tag);
-
-    if (scannedBatch.includes(tag)) {
-      playTone(300, "sawtooth", 0.2);
-      setStatusMsg({ text: `Tag ${tag} is already in the current batch`, error: true });
-      return;
-    }
-
-    setScannedBatch((prev) => [tag, ...prev]);
     setScanInput("");
-    playTone(880, "sine", 0.1);
+    await handleDirectScan(tag);
   }
 
   async function submitBatchScan() {
@@ -1190,18 +1265,66 @@ export default function FactoryPage() {
                 border: `1px solid ${colors.border}`,
               }}
             >
-              <h2 style={{ fontSize: 16, fontWeight: 600, marginTop: 0, marginBottom: 16 }}>
-                Barcode / QR Batch Scanner
-              </h2>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
+                <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
+                  {scanMode === "individual" ? "Garment Fulfillment Scanner" : "Barcode / QR Batch Scanner"}
+                </h2>
+
+                {/* Mode Selector Toggle */}
+                <div style={{ display: "flex", backgroundColor: colors.cardSubtle, borderRadius: 6, padding: 2, border: `1px solid ${colors.border}` }}>
+                  <button
+                    type="button"
+                    onClick={() => setScanMode("individual")}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: 4,
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      border: "none",
+                      backgroundColor: scanMode === "individual" ? colors.accent : "transparent",
+                      color: scanMode === "individual" ? "#ffffff" : colors.textSecondary,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    <Icons.CheckSquare size={13} />
+                    <span>Garment Fulfillment</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScanMode("batch")}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: 4,
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      border: "none",
+                      backgroundColor: scanMode === "batch" ? colors.accent : "transparent",
+                      color: scanMode === "batch" ? "#ffffff" : colors.textSecondary,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    <Icons.Layers size={13} />
+                    <span>Batch Mode</span>
+                  </button>
+                </div>
+              </div>
 
               <label style={{ display: "block", marginBottom: 8, fontSize: 12, color: colors.textMuted, fontWeight: 500 }}>
-                Target Stage for this batch:
+                Target Stage for Scan:
               </label>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 18 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 12 }}>
                 {[
                   { key: "IN_PROCESSING", label: "1. To Wash" },
                   { key: "QUALITY_CHECK", label: "2. To Quality Check" },
-                  { key: "PACKED", label: "3. Direct to Packed" },
+                  { key: "PACKED", label: "3. Pass & Pack" },
                 ].map((s) => (
                   <button
                     key={s.key}
@@ -1226,27 +1349,47 @@ export default function FactoryPage() {
                 ))}
               </div>
 
+              {scanMode === "individual" && (
+                <div style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: colors.textSecondary }}>
+                  <input
+                    type="checkbox"
+                    id="autoAdvanceCheck"
+                    checked={autoAdvanceOnScan}
+                    onChange={(e) => setAutoAdvanceOnScan(e.target.checked)}
+                    style={{ cursor: "pointer", accentColor: colors.accent }}
+                  />
+                  <label htmlFor="autoAdvanceCheck" style={{ cursor: "pointer" }}>
+                    Auto-advance garment stage immediately upon barcode / QR scan
+                  </label>
+                </div>
+              )}
+
               <CameraBarcodeScanner
                 onScan={handleDirectScan}
-                placeholder="Scan barcode/QR code to add garment to batch"
+                placeholder={scanMode === "individual" ? "Scan or enter Tag Code / Order # to fulfill" : "Scan barcode/QR code to add garment to batch"}
                 availableTags={garments.map((g) => ({ tagCode: g.tagCode, label: `${g.garmentType} • ${g.productionStage}` }))}
               />
 
               {/* Live Scanned Garment & Order Details Card */}
               {activeGarmentDetail && (() => {
                 const img = getGarmentImageInfo(activeGarmentDetail);
+                const sisterGarments = activeGarmentDetail.order?.garments || [];
+                const totalInOrder = sisterGarments.length > 0 ? sisterGarments.length : 1;
+                const packedInOrder = sisterGarments.filter((x: any) => x.productionStage === "PACKED").length;
+                const isEntireOrderComplete = totalInOrder > 0 && packedInOrder === totalInOrder;
+
                 return (
                   <div
                     style={{
                       backgroundColor: colors.cardSubtle,
-                      border: `1px solid ${colors.accent}`,
+                      border: `1px solid ${isEntireOrderComplete ? colors.success : colors.accent}`,
                       borderRadius: "8px",
-                      padding: "12px 14px",
-                      marginTop: "12px",
+                      padding: "14px",
+                      marginTop: "14px",
                       marginBottom: "14px",
                       display: "flex",
                       flexDirection: "column",
-                      gap: "8px",
+                      gap: "10px",
                     }}
                   >
                     <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -1333,8 +1476,9 @@ export default function FactoryPage() {
                                 fontWeight: 700,
                                 padding: "2px 6px",
                                 borderRadius: "4px",
-                                backgroundColor: colors.accentBg,
-                                color: colors.accent,
+                                backgroundColor: activeGarmentDetail.productionStage === "PACKED" ? colors.cardSubtle : colors.accentBg,
+                                color: activeGarmentDetail.productionStage === "PACKED" ? colors.success : colors.accent,
+                                border: `1px solid ${activeGarmentDetail.productionStage === "PACKED" ? colors.success : colors.accent}`,
                               }}
                             >
                               {activeGarmentDetail.productionStage || "RECEIVED"}
@@ -1370,6 +1514,102 @@ export default function FactoryPage() {
                       </div>
                     </div>
 
+                    {/* Order Fulfillment Status Banner */}
+                    <div
+                      style={{
+                        padding: "8px 12px",
+                        borderRadius: 6,
+                        backgroundColor: isEntireOrderComplete ? colors.cardSubtle : colors.card,
+                        border: `1px solid ${isEntireOrderComplete ? colors.success : colors.border}`,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        {isEntireOrderComplete ? (
+                          <Icons.CheckCircle size={15} style={{ color: colors.success }} />
+                        ) : (
+                          <Icons.Package size={15} style={{ color: colors.accent }} />
+                        )}
+                        <span style={{ fontSize: 12, fontWeight: 600, color: isEntireOrderComplete ? colors.success : colors.textPrimary }}>
+                          {isEntireOrderComplete
+                            ? `Order #${activeGarmentDetail.order?.orderNumber} is 100% Finished (Delivery Staged)`
+                            : `Order #${activeGarmentDetail.order?.orderNumber} Progress: ${packedInOrder} of ${totalInOrder} items finished`}
+                        </span>
+                      </div>
+                      {isEntireOrderComplete && (
+                        <span style={{ fontSize: 11, fontWeight: 500, color: colors.textMuted, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <Icons.Mail size={12} /> Notice Emailed to Store
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Garment Stage Advance Buttons */}
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: colors.textMuted }}>Fulfill Item:</span>
+                      <button
+                        type="button"
+                        disabled={advancingGarmentId === activeGarmentDetail.id || activeGarmentDetail.productionStage === "IN_PROCESSING"}
+                        onClick={() => handleAdvanceGarment(activeGarmentDetail.id, "IN_PROCESSING")}
+                        style={{
+                          padding: "5px 10px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: advancingGarmentId === activeGarmentDetail.id ? "not-allowed" : "pointer",
+                          fontFamily: "inherit",
+                          border: `1px solid ${colors.border}`,
+                          backgroundColor: activeGarmentDetail.productionStage === "IN_PROCESSING" ? colors.cardSubtle : colors.card,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        Start Wash
+                      </button>
+                      <button
+                        type="button"
+                        disabled={advancingGarmentId === activeGarmentDetail.id || activeGarmentDetail.productionStage === "QUALITY_CHECK"}
+                        onClick={() => handleAdvanceGarment(activeGarmentDetail.id, "QUALITY_CHECK")}
+                        style={{
+                          padding: "5px 10px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: advancingGarmentId === activeGarmentDetail.id ? "not-allowed" : "pointer",
+                          fontFamily: "inherit",
+                          border: `1px solid ${colors.border}`,
+                          backgroundColor: activeGarmentDetail.productionStage === "QUALITY_CHECK" ? colors.cardSubtle : colors.card,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        Send to QC
+                      </button>
+                      <button
+                        type="button"
+                        disabled={advancingGarmentId === activeGarmentDetail.id || activeGarmentDetail.productionStage === "PACKED"}
+                        onClick={() => handleAdvanceGarment(activeGarmentDetail.id, "PACKED")}
+                        style={{
+                          padding: "5px 12px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: advancingGarmentId === activeGarmentDetail.id ? "not-allowed" : "pointer",
+                          fontFamily: "inherit",
+                          border: "none",
+                          backgroundColor: colors.accent,
+                          color: "#ffffff",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <Icons.Check size={12} />
+                        <span>Pass & Pack</span>
+                      </button>
+                    </div>
+
                     {activeGarmentDetail.declaredDamage && (
                       <div style={{ fontSize: "11px", color: colors.warning }}>
                         Pre-existing condition: {activeGarmentDetail.declaredDamage}
@@ -1378,71 +1618,65 @@ export default function FactoryPage() {
 
                     {/* Sister garments in this order */}
                     {activeGarmentDetail.order?.garments && activeGarmentDetail.order.garments.length > 0 && (
-                      <div style={{ marginTop: "2px", paddingTop: "6px", borderTop: `1px dashed ${colors.border}` }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                      <div style={{ marginTop: "2px", paddingTop: "8px", borderTop: `1px dashed ${colors.border}` }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                           <span style={{ fontSize: "11px", fontWeight: 600, color: colors.textSecondary }}>
-                            Order Items ({activeGarmentDetail.order.garments.length}):
+                            Sister Garments in Order ({activeGarmentDetail.order.garments.length}):
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const sisterTags = activeGarmentDetail.order.garments
-                                .map((g: any) => g.tagCode?.toUpperCase())
-                                .filter(Boolean);
-                              setScannedBatch((prev) => [...new Set([...sisterTags, ...prev])]);
-                              setStatusMsg({ text: `Added all ${sisterTags.length} garments from order #${activeGarmentDetail.order.orderNumber} to batch`, error: false });
-                            }}
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 600,
-                              padding: "3px 8px",
-                              borderRadius: "4px",
-                              border: `1px solid ${colors.accent}`,
-                              background: colors.accentBg,
-                              color: colors.accent,
-                              cursor: "pointer",
-                            }}
-                          >
-                            + Add All ({activeGarmentDetail.order.garments.length}) to Batch
-                          </button>
+                          {scanMode === "batch" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const sisterTags = activeGarmentDetail.order.garments
+                                  .map((g: any) => g.tagCode?.toUpperCase())
+                                  .filter(Boolean);
+                                setScannedBatch((prev) => [...new Set([...sisterTags, ...prev])]);
+                                setStatusMsg({ text: `Added all ${sisterTags.length} garments from order #${activeGarmentDetail.order.orderNumber} to batch`, error: false });
+                              }}
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                padding: "3px 8px",
+                                borderRadius: "4px",
+                                border: `1px solid ${colors.accent}`,
+                                background: colors.accentBg,
+                                color: colors.accent,
+                                cursor: "pointer",
+                              }}
+                            >
+                              + Add All ({activeGarmentDetail.order.garments.length}) to Batch
+                            </button>
+                          )}
                         </div>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                           {activeGarmentDetail.order.garments.map((sg: any) => {
                             const sgImg = getGarmentImageInfo(sg);
+                            const isPacked = sg.productionStage === "PACKED";
                             return (
                               <button
                                 key={sg.id}
                                 type="button"
                                 onClick={() => {
-                                  setInspectGarment({
-                                    id: sg.id,
-                                    tagCode: sg.tagCode,
-                                    garmentType: sg.garmentType,
-                                    serviceKey: sg.serviceKey,
-                                    productionStage: sg.productionStage,
-                                    orderNumber: activeGarmentDetail.order?.orderNumber,
-                                    customerName: activeGarmentDetail.order?.customer?.name,
-                                    photos: sg.photos,
-                                    stainPhotoUrl: sg.stainPhotoUrl,
-                                  });
-                                  setActivePhotoIndex(0);
+                                  lookupGarmentDetail(sg.tagCode);
                                 }}
                                 style={{
                                   fontSize: "10.5px",
                                   fontFamily: "monospace",
-                                  padding: "2px 6px 2px 3px",
+                                  padding: "3px 8px 3px 4px",
                                   borderRadius: "4px",
-                                  background: colors.card,
-                                  border: `1px solid ${colors.border}`,
-                                  color: colors.textPrimary,
+                                  background: isPacked ? colors.cardSubtle : colors.card,
+                                  border: `1px solid ${isPacked ? colors.success : colors.border}`,
+                                  color: isPacked ? colors.success : colors.textPrimary,
                                   display: "inline-flex",
                                   alignItems: "center",
-                                  gap: 4,
+                                  gap: 5,
                                   cursor: "pointer",
                                 }}
+                                title={`${sg.tagCode} (${sg.garmentType}) - ${sg.productionStage}`}
                               >
                                 <img src={sgImg.url} alt="" style={{ width: 16, height: 16, borderRadius: 2, objectFit: "cover" }} />
-                                <span>{sg.tagCode}: {sg.garmentType}</span>
+                                <span>{sg.tagCode}</span>
+                                <span style={{ fontSize: 9.5, opacity: 0.85 }}>({isPacked ? "PACKED" : sg.productionStage})</span>
                               </button>
                             );
                           })}
@@ -1453,211 +1687,475 @@ export default function FactoryPage() {
                 );
               })()}
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, marginTop: activeGarmentDetail ? 0 : 12 }}>
-                <span style={{ fontSize: 12, color: colors.textMuted }}>
-                  Items in Current Batch: <strong>{scannedBatch.length}</strong>
-                </span>
-                {scannedBatch.length > 0 && (
-                  <button
-                    onClick={() => setScannedBatch([])}
-                    style={{ background: "none", border: "none", color: colors.danger, cursor: "pointer", fontSize: 12 }}
-                  >
-                    Clear batch
-                  </button>
-                )}
-              </div>
-
-              <div
-                style={{
-                  maxHeight: 220,
-                  overflowY: "auto",
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: 8,
-                  background: colors.cardSubtle,
-                  padding: 8,
-                  marginBottom: 16,
-                }}
-              >
-                {scannedBatch.length === 0 ? (
-                  <div style={{ textAlign: "center", color: colors.textMuted, padding: 24, fontSize: 12 }}>
-                    No tags scanned yet. Point scanner or type tag code and hit Enter.
-                  </div>
-                ) : (
-                  scannedBatch.map((tag, idx) => {
-                    const g = garments.find((x) => x.tagCode?.toUpperCase() === tag.toUpperCase());
-                    return (
-                      <div
-                        key={tag}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          padding: "6px 10px",
-                          borderBottom: `1px solid ${colors.border}`,
-                          fontSize: 12,
-                        }}
+              {/* Batch Mode Specific View */}
+              {scanMode === "batch" && (
+                <>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, marginTop: activeGarmentDetail ? 0 : 12 }}>
+                    <span style={{ fontSize: 12, color: colors.textMuted }}>
+                      Items in Current Batch: <strong>{scannedBatch.length}</strong>
+                    </span>
+                    {scannedBatch.length > 0 && (
+                      <button
+                        onClick={() => setScannedBatch([])}
+                        style={{ background: "none", border: "none", color: colors.danger, cursor: "pointer", fontSize: 12 }}
                       >
-                        <div>
-                          <span style={{ fontFamily: "monospace", fontWeight: 600 }}>
-                            {idx + 1}. {tag}
-                          </span>
-                          {g?.order?.orderNumber && (
-                            <span style={{ fontSize: "11px", color: colors.textMuted, marginLeft: "8px" }}>
-                              Order #{g.order.orderNumber} ({g.garmentType})
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          onClick={() => setScannedBatch(scannedBatch.filter((t) => t !== tag))}
-                          style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: "4px" }}
-                        >
-                          <Icons.Close size={12} />
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+                        Clear batch
+                      </button>
+                    )}
+                  </div>
 
-              <button
-                disabled={scannedBatch.length === 0 || loading}
-                onClick={submitBatchScan}
-                style={{
-                  width: "100%",
-                  padding: 12,
-                  borderRadius: 8,
-                  border: "none",
-                  background: scannedBatch.length === 0 ? colors.cardSubtle : colors.accent,
-                  color: scannedBatch.length === 0 ? colors.textMuted : "#ffffff",
-                  fontWeight: 600,
-                  fontSize: 14,
-                  cursor: scannedBatch.length === 0 ? "not-allowed" : "pointer",
-                  fontFamily: "inherit",
-                }}
-              >
-                {loading ? "Processing..." : `Commit Batch to ${targetStage} (${scannedBatch.length})`}
-              </button>
+                  <div
+                    style={{
+                      maxHeight: 220,
+                      overflowY: "auto",
+                      border: `1px solid ${colors.border}`,
+                      borderRadius: 8,
+                      background: colors.cardSubtle,
+                      padding: 8,
+                      marginBottom: 16,
+                    }}
+                  >
+                    {scannedBatch.length === 0 ? (
+                      <div style={{ textAlign: "center", color: colors.textMuted, padding: 24, fontSize: 12 }}>
+                        No tags scanned yet. Point scanner or type tag code and hit Enter.
+                      </div>
+                    ) : (
+                      scannedBatch.map((tag, idx) => {
+                        const g = garments.find((x) => x.tagCode?.toUpperCase() === tag.toUpperCase());
+                        return (
+                          <div
+                            key={tag}
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              padding: "6px 10px",
+                              borderBottom: `1px solid ${colors.border}`,
+                              fontSize: 12,
+                            }}
+                          >
+                            <div>
+                              <span style={{ fontFamily: "monospace", fontWeight: 600 }}>
+                                {idx + 1}. {tag}
+                              </span>
+                              {g?.order?.orderNumber && (
+                                <span style={{ fontSize: "11px", color: colors.textMuted, marginLeft: "8px" }}>
+                                  Order #{g.order.orderNumber} ({g.garmentType})
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => setScannedBatch(scannedBatch.filter((t) => t !== tag))}
+                              style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: "4px" }}
+                            >
+                              <Icons.Close size={12} />
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <button
+                    disabled={scannedBatch.length === 0 || loading}
+                    onClick={submitBatchScan}
+                    style={{
+                      width: "100%",
+                      padding: 12,
+                      borderRadius: 8,
+                      border: "none",
+                      background: scannedBatch.length === 0 ? colors.cardSubtle : colors.accent,
+                      color: scannedBatch.length === 0 ? colors.textMuted : "#ffffff",
+                      fontWeight: 600,
+                      fontSize: 14,
+                      cursor: scannedBatch.length === 0 ? "not-allowed" : "pointer",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    {loading ? "Processing..." : `Commit Batch to ${targetStage} (${scannedBatch.length})`}
+                  </button>
+                </>
+              )}
             </div>
 
-            {/* Right: Garments list at factory */}
+            {/* Right: Garments list at factory with Garment-Wise Fulfillment Controls */}
             <div
               style={{
                 backgroundColor: colors.card,
                 padding: 24,
                 borderRadius: 10,
                 border: `1px solid ${colors.border}`,
+                display: "flex",
+                flexDirection: "column",
+                gap: 14,
               }}
             >
-              <h2 style={{ fontSize: 16, fontWeight: 600, marginTop: 0, marginBottom: 16 }}>
-                Active Garments in Facility ({garments.length})
-              </h2>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
+                <div>
+                  <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
+                    Active Garments in Facility ({garments.length})
+                  </h2>
+                  <p style={{ margin: "2px 0 0", color: colors.textMuted, fontSize: "12px" }}>
+                    Garment-wise fulfillment status, stage controls, and delivery staging
+                  </p>
+                </div>
 
-              <div style={{ maxHeight: 420, overflowY: "auto" }}>
-                {garments.length === 0 ? (
-                  <div style={{ textAlign: "center", color: colors.textMuted, padding: 48, fontSize: 13 }}>
-                    No garments currently in this stage.
-                  </div>
-                ) : (
-                  garments.map((g) => {
+                {/* Search Bar */}
+                <div style={{ position: "relative", minWidth: 200, flex: 1, maxWidth: 300 }}>
+                  <input
+                    type="text"
+                    value={activeGarmentSearch}
+                    onChange={(e) => setActiveGarmentSearch(e.target.value)}
+                    placeholder="Search tag, item, order, customer..."
+                    style={{
+                      width: "100%",
+                      backgroundColor: colors.cardSubtle,
+                      border: `1px solid ${colors.border}`,
+                      borderRadius: 6,
+                      padding: "6px 28px 6px 10px",
+                      fontSize: "12px",
+                      color: colors.textPrimary,
+                      outline: "none",
+                      fontFamily: "inherit",
+                    }}
+                  />
+                  {activeGarmentSearch ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveGarmentSearch("")}
+                      style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: colors.textMuted, padding: 0 }}
+                    >
+                      <Icons.Close size={12} />
+                    </button>
+                  ) : (
+                    <div style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: colors.textMuted, pointerEvents: "none" }}>
+                      <Icons.Search size={13} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Stage Filter Tabs */}
+              <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
+                {[
+                  { key: "ALL", label: `All (${garments.length})` },
+                  { key: "RECEIVED", label: `Arrived (${garments.filter((g) => g.productionStage === "RECEIVED").length})` },
+                  { key: "IN_PROCESSING", label: `In Wash (${garments.filter((g) => g.productionStage === "IN_PROCESSING").length})` },
+                  { key: "QUALITY_CHECK", label: `QC Check (${garments.filter((g) => g.productionStage === "QUALITY_CHECK").length})` },
+                  { key: "PACKED", label: `Delivery Staged (${garments.filter((g) => g.productionStage === "PACKED").length})` },
+                ].map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setActiveGarmentFilter(f.key as any)}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: 6,
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      border: activeGarmentFilter === f.key ? `1px solid ${colors.accent}` : `1px solid ${colors.border}`,
+                      backgroundColor: activeGarmentFilter === f.key ? colors.accentBg : colors.cardSubtle,
+                      color: activeGarmentFilter === f.key ? colors.accent : colors.textSecondary,
+                      whiteSpace: "nowrap",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Garments List */}
+              <div style={{ maxHeight: 480, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+                {(() => {
+                  const filtered = garments.filter((g) => {
+                    if (activeGarmentFilter !== "ALL" && g.productionStage !== activeGarmentFilter) {
+                      return false;
+                    }
+                    if (activeGarmentSearch.trim()) {
+                      const q = activeGarmentSearch.trim().toLowerCase();
+                      const matchTag = g.tagCode?.toLowerCase().includes(q);
+                      const matchType = g.garmentType?.toLowerCase().includes(q);
+                      const matchOrder = g.order?.orderNumber?.toLowerCase().includes(q);
+                      const matchCust = g.order?.customer?.name?.toLowerCase().includes(q);
+                      if (!matchTag && !matchType && !matchOrder && !matchCust) return false;
+                    }
+                    return true;
+                  });
+
+                  if (filtered.length === 0) {
+                    return (
+                      <div style={{ textAlign: "center", color: colors.textMuted, padding: 48, fontSize: 13 }}>
+                        No garments match the selected stage filter or search criteria.
+                      </div>
+                    );
+                  }
+
+                  return filtered.map((g) => {
                     const img = getGarmentImageInfo(g);
+                    const orderGarments = g.order?.garments || [];
+                    const totalInOrder = orderGarments.length > 0 ? orderGarments.length : 1;
+                    const packedInOrder = orderGarments.filter((x: any) => x.productionStage === "PACKED").length;
+                    const isOrderComplete = totalInOrder > 0 && packedInOrder === totalInOrder;
+                    const isAdvancing = advancingGarmentId === g.id;
+
                     return (
                       <div
                         key={g.id}
                         style={{
                           padding: "10px 12px",
-                          borderBottom: `1px solid ${colors.border}`,
+                          borderRadius: 8,
+                          border: `1px solid ${colors.border}`,
+                          backgroundColor: colors.cardSubtle,
                           fontSize: 13,
                           display: "flex",
                           alignItems: "center",
+                          justifyContent: "space-between",
                           gap: 12,
+                          flexWrap: "wrap",
                         }}
                       >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setInspectGarment({
-                              id: g.id,
-                              tagCode: g.tagCode,
-                              garmentType: g.garmentType,
-                              serviceKey: g.serviceKey,
-                              productionStage: g.productionStage,
-                              colour: g.colour,
-                              brand: g.brand,
-                              declaredDamage: g.declaredDamage,
-                              lastQcNote: g.lastQcNote,
-                              orderNumber: g.order?.orderNumber,
-                              customerName: g.order?.customer?.name,
-                              customerMobile: g.order?.customer?.mobile,
-                              originStore: allLocations.find((l) => l.id === g.originLocationId)?.name,
-                              photos: g.photos,
-                              stainPhotoUrl: g.stainPhotoUrl,
-                            });
-                            setActivePhotoIndex(0);
-                          }}
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: 6,
-                            overflow: "hidden",
-                            flexShrink: 0,
-                            border: `1px solid ${colors.border}`,
-                            backgroundColor: colors.cardSubtle,
-                            padding: 0,
-                            cursor: "pointer",
-                            position: "relative",
-                          }}
-                          title="Click to inspect garment photo"
-                        >
-                          <img
-                            src={img.url}
-                            alt=""
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          />
-                          {img.isActualPhoto && (
-                            <span
-                              style={{
-                                position: "absolute",
-                                top: 2,
-                                right: 2,
-                                width: 6,
-                                height: 6,
-                                borderRadius: "50%",
-                                backgroundColor: colors.success,
-                              }}
+                        {/* Left: Thumbnail & Details */}
+                        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 220, flex: 1 }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectGarment({
+                                id: g.id,
+                                tagCode: g.tagCode,
+                                garmentType: g.garmentType,
+                                serviceKey: g.serviceKey,
+                                productionStage: g.productionStage,
+                                colour: g.colour,
+                                brand: g.brand,
+                                declaredDamage: g.declaredDamage,
+                                lastQcNote: g.lastQcNote,
+                                orderNumber: g.order?.orderNumber,
+                                customerName: g.order?.customer?.name,
+                                customerMobile: g.order?.customer?.mobile,
+                                originStore: allLocations.find((l) => l.id === g.originLocationId)?.name,
+                                photos: g.photos,
+                                stainPhotoUrl: g.stainPhotoUrl,
+                              });
+                              setActivePhotoIndex(0);
+                            }}
+                            style={{
+                              width: 48,
+                              height: 48,
+                              borderRadius: 6,
+                              overflow: "hidden",
+                              flexShrink: 0,
+                              border: `1px solid ${colors.border}`,
+                              backgroundColor: colors.card,
+                              padding: 0,
+                              cursor: "pointer",
+                              position: "relative",
+                            }}
+                            title="Click to inspect garment photo"
+                          >
+                            <img
+                              src={img.url}
+                              alt=""
+                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
                             />
-                          )}
-                        </button>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span style={{ fontWeight: 600, fontFamily: "monospace", color: colors.accent }}>
-                              {g.tagCode}
-                            </span>
-                            <span
+                            {img.isActualPhoto && (
+                              <span
+                                style={{
+                                  position: "absolute",
+                                  top: 2,
+                                  right: 2,
+                                  width: 6,
+                                  height: 6,
+                                  borderRadius: "50%",
+                                  backgroundColor: colors.success,
+                                }}
+                              />
+                            )}
+                          </button>
+
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                              <span style={{ fontWeight: 600, fontFamily: "monospace", color: colors.accent }}>
+                                {g.tagCode}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  backgroundColor: g.productionStage === "PACKED" ? colors.card : colors.accentBg,
+                                  color: g.productionStage === "PACKED" ? colors.success : colors.accent,
+                                  border: `1px solid ${g.productionStage === "PACKED" ? colors.success : colors.border}`,
+                                }}
+                              >
+                                {g.productionStage === "RECEIVED"
+                                  ? "ARRIVED"
+                                  : g.productionStage === "IN_PROCESSING"
+                                  ? "IN WASH"
+                                  : g.productionStage === "QUALITY_CHECK"
+                                  ? "QC CHECK"
+                                  : "PACKED / STAGED"}
+                              </span>
+                            </div>
+
+                            <div style={{ color: colors.textSecondary, marginTop: 2, fontSize: 12 }}>
+                              {g.garmentType} · {g.serviceKey} {g.colour && `(${g.colour})`}
+                            </div>
+
+                            {/* Order Fulfillment Status */}
+                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
+                              <span style={{ fontSize: 11, color: colors.textMuted }}>
+                                Order #{g.order?.orderNumber}
+                              </span>
+                              <span style={{ fontSize: 10, color: colors.textMuted }}>•</span>
+                              {isOrderComplete ? (
+                                <span
+                                  style={{
+                                    fontSize: 10.5,
+                                    fontWeight: 600,
+                                    color: colors.success,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 3,
+                                  }}
+                                >
+                                  <Icons.CheckCircle size={11} /> 100% Finished (Delivery Staged)
+                                </span>
+                              ) : (
+                                <span style={{ fontSize: 11, color: colors.accent, fontWeight: 500 }}>
+                                  {packedInOrder}/{totalInOrder} finished
+                                </span>
+                              )}
+                            </div>
+
+                            {g.reworkCount > 0 && (
+                              <div style={{ marginTop: 3, color: colors.danger, fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
+                                <Icons.AlertTriangle size={12} />
+                                <span>Reworked {g.reworkCount}x: {g.lastQcNote}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Right: Garment-Wise Fulfillment Action Controls */}
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                          {g.productionStage === "RECEIVED" && (
+                            <button
+                              type="button"
+                              disabled={isAdvancing}
+                              onClick={() => handleAdvanceGarment(g.id, "IN_PROCESSING")}
                               style={{
-                                fontSize: 11,
-                                padding: "2px 6px",
-                                borderRadius: 4,
-                                backgroundColor: colors.cardSubtle,
-                                color: colors.textSecondary,
+                                padding: "5px 10px",
+                                borderRadius: 5,
+                                fontSize: 11.5,
+                                fontWeight: 600,
+                                cursor: isAdvancing ? "not-allowed" : "pointer",
+                                border: `1px solid ${colors.border}`,
+                                backgroundColor: colors.card,
+                                color: colors.textPrimary,
+                                fontFamily: "inherit",
                               }}
                             >
-                              {g.productionStage}
-                            </span>
-                          </div>
-                          <div style={{ color: colors.textSecondary, marginTop: 2, fontSize: 12 }}>
-                            {g.garmentType} · {g.serviceKey} {g.colour && `(${g.colour})`} · Order #{g.order.orderNumber}
-                          </div>
-                          {g.reworkCount > 0 && (
-                            <div style={{ marginTop: 4, color: colors.danger, fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
-                              <Icons.AlertTriangle size={12} />
-                              <span>Reworked {g.reworkCount}x: {g.lastQcNote}</span>
+                              {isAdvancing ? "..." : "Start Wash"}
+                            </button>
+                          )}
+
+                          {g.productionStage === "IN_PROCESSING" && (
+                            <button
+                              type="button"
+                              disabled={isAdvancing}
+                              onClick={() => handleAdvanceGarment(g.id, "QUALITY_CHECK")}
+                              style={{
+                                padding: "5px 10px",
+                                borderRadius: 5,
+                                fontSize: 11.5,
+                                fontWeight: 600,
+                                cursor: isAdvancing ? "not-allowed" : "pointer",
+                                border: `1px solid ${colors.border}`,
+                                backgroundColor: colors.card,
+                                color: colors.textPrimary,
+                                fontFamily: "inherit",
+                              }}
+                            >
+                              {isAdvancing ? "..." : "Send to QC"}
+                            </button>
+                          )}
+
+                          {g.productionStage === "QUALITY_CHECK" && (
+                            <button
+                              type="button"
+                              disabled={isAdvancing}
+                              onClick={() => handleAdvanceGarment(g.id, "PACKED")}
+                              style={{
+                                padding: "5px 12px",
+                                borderRadius: 5,
+                                fontSize: 11.5,
+                                fontWeight: 600,
+                                cursor: isAdvancing ? "not-allowed" : "pointer",
+                                border: "none",
+                                backgroundColor: colors.accent,
+                                color: "#ffffff",
+                                fontFamily: "inherit",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Icons.Check size={12} />
+                              <span>{isAdvancing ? "..." : "Pass & Pack"}</span>
+                            </button>
+                          )}
+
+                          {g.productionStage === "PACKED" && (
+                            <div
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 8px",
+                                borderRadius: 5,
+                                backgroundColor: colors.card,
+                                border: `1px solid ${colors.success}`,
+                                color: colors.success,
+                                fontSize: 11,
+                                fontWeight: 600,
+                              }}
+                            >
+                              <Icons.CheckCircle size={12} />
+                              <span>Delivery Ready</span>
                             </div>
                           )}
+
+                          {/* Stage Dropdown to jump directly */}
+                          <select
+                            value={g.productionStage || "RECEIVED"}
+                            disabled={isAdvancing}
+                            onChange={(e) => handleAdvanceGarment(g.id, e.target.value as any)}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: 5,
+                              fontSize: 11,
+                              border: `1px solid ${colors.border}`,
+                              backgroundColor: colors.card,
+                              color: colors.textPrimary,
+                              cursor: "pointer",
+                              fontFamily: "inherit",
+                              outline: "none",
+                            }}
+                            title="Directly change production stage"
+                          >
+                            <option value="RECEIVED">Arrived</option>
+                            <option value="IN_PROCESSING">In Wash</option>
+                            <option value="QUALITY_CHECK">QC Check</option>
+                            <option value="PACKED">Packed</option>
+                          </select>
                         </div>
                       </div>
                     );
-                  })
-                )}
+                  });
+                })()}
               </div>
             </div>
           </div>

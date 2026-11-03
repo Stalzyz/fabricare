@@ -227,6 +227,41 @@ export function compileGraftyPayload(
         },
       };
     }
+
+    case "store.order_ready_for_delivery": {
+      const d = event.data;
+      return {
+        to: phone,
+        type: "template",
+        senderId,
+        template: {
+          name: "fabricare_store_order_ready_v1",
+          language: "en",
+          parameters: {
+            order_number: d.orderNumber,
+            customer_name: d.customerName,
+            store_name: d.storeName,
+            garments_count: String(d.garmentCount),
+          },
+        },
+      };
+    }
+
+    default: {
+      const anyEvt = event as any;
+      return {
+        to: phone,
+        type: "template",
+        senderId,
+        template: {
+          name: "fabricare_generic_update_v1",
+          language: "en",
+          parameters: {
+            order_number: anyEvt?.data?.orderNumber || "N/A",
+          },
+        },
+      };
+    }
   }
 }
 

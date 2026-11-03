@@ -119,6 +119,27 @@ export interface DrawerClosedEvent {
   auditDate: string;
 }
 
+export interface StoreOrderReadyEvent {
+  orderId: string;
+  orderNumber: string;
+  organizationId: string;
+  customerName: string;
+  customerMobile: string;
+  storeName: string;
+  storeCode: string;
+  storeEmail: string;
+  storeAddress?: string | null;
+  storePhone?: string | null;
+  garmentCount: number;
+  garments: Array<{
+    tagCode: string;
+    garmentType: string;
+    serviceKey: string;
+    colour?: string | null;
+  }>;
+  finishedAt: string;
+}
+
 export type NotificationEvent =
   | { name: "order.booked"; data: OrderBookedEvent }
   | { name: "payment.received"; data: PaymentReceivedEvent }
@@ -126,7 +147,8 @@ export type NotificationEvent =
   | { name: "order.handed_over"; data: OrderHandedOverEvent }
   | { name: "qc.defect_flagged"; data: QcDefectFlaggedEvent }
   | { name: "manifest.dispatched"; data: ManifestDispatchedEvent }
-  | { name: "drawer.closed"; data: DrawerClosedEvent };
+  | { name: "drawer.closed"; data: DrawerClosedEvent }
+  | { name: "store.order_ready_for_delivery"; data: StoreOrderReadyEvent };
 
 export interface DispatchResult {
   success: boolean;
