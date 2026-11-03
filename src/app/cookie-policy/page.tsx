@@ -19,3 +19,4 @@ export default function CookiePolicyPage() {
   if (!policy) notFound();
   return <PolicyLayout policy={policy} />;
 }
+

@@ -6,6 +6,7 @@ import { useTheme } from "@/lib/theme/ThemeContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { Icons } from "@/components/ui/Icons";
 import { CameraBarcodeScanner } from "@/components/factory/CameraBarcodeScanner";
+import { getGarmentImageInfo } from "@/lib/factory/images";
 
 type Location = { id: string; code: string; name: string; locationType: string };
 
@@ -24,12 +25,15 @@ type Garment = {
   productionStage: "RECEIVED" | "IN_PROCESSING" | "QUALITY_CHECK" | "PACKED";
   reworkCount: number;
   lastQcNote?: string | null;
+  stainPhotoUrl?: string | null;
+  photos?: Array<{ id?: string; url: string; createdAt?: string }>;
   order: {
     id: string;
     orderNumber: string;
     isExpress: boolean;
     originLocationId?: string | null;
     customer: { name: string; mobile: string };
+    garments?: any[];
   };
 };
 
@@ -105,6 +109,68 @@ export default function FactoryPage() {
   const [creatingManifestLoc, setCreatingManifestLoc] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const stagePhotoInputRef = useRef<HTMLInputElement>(null);
+
+  // Garment Image Inspection & Upload Modal State
+  const [inspectGarment, setInspectGarment] = useState<{
+    id: string;
+    tagCode: string;
+    garmentType: string;
+    serviceKey: string;
+    productionStage?: string | null;
+    colour?: string | null;
+    brand?: string | null;
+    declaredDamage?: string | null;
+    lastQcNote?: string | null;
+    orderNumber?: string | null;
+    customerName?: string | null;
+    customerMobile?: string | null;
+    originStore?: string | null;
+    photos?: Array<{ id?: string; url: string }>;
+    stainPhotoUrl?: string | null;
+  } | null>(null);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [uploadingStagePhoto, setUploadingStagePhoto] = useState(false);
+
+  async function handleStagePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !inspectGarment) return;
+
+    setUploadingStagePhoto(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const upRes = await fetch("/api/upload", { method: "POST", body: fd });
+      const upData = await upRes.json();
+      if (!upRes.ok) throw new Error(upData.error || "Upload failed");
+
+      const attachRes = await fetch("/api/factory/stages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "attach_photo",
+          garmentId: inspectGarment.id,
+          photoUrl: upData.url,
+          locationId: factoryId,
+        }),
+      });
+      const attachData = await attachRes.json();
+      if (!attachRes.ok) throw new Error(attachData.error || "Failed to attach photo");
+
+      const newPhoto = { id: attachData.photo?.id, url: upData.url };
+      const updatedPhotos = [newPhoto, ...(inspectGarment.photos || [])];
+      setInspectGarment((prev) => (prev ? { ...prev, photos: updatedPhotos } : null));
+      setActivePhotoIndex(0);
+
+      refreshData();
+      setStatusMsg({ text: `Photo captured and attached to ${inspectGarment.tagCode}`, error: false });
+    } catch (err: any) {
+      setStatusMsg({ text: err.message || "Failed to upload photo", error: true });
+    } finally {
+      setUploadingStagePhoto(false);
+      if (stagePhotoInputRef.current) stagePhotoInputRef.current.value = "";
+    }
+  }
 
   // Load locations
   useEffect(() => {
@@ -858,7 +924,7 @@ export default function FactoryPage() {
                           </div>
 
                           {/* Customer Info */}
-                          <div style={{ padding: "10px 12px", borderRadius: 8, backgroundColor: colors.cardSubtle, marginBottom: 14 }}>
+                          <div style={{ padding: "10px 12px", borderRadius: 8, backgroundColor: colors.cardSubtle, marginBottom: 12 }}>
                             <div style={{ fontSize: 13, fontWeight: 600, color: colors.textPrimary }}>
                               {order.customer?.name}
                             </div>
@@ -872,32 +938,156 @@ export default function FactoryPage() {
                             )}
                           </div>
 
-                          {/* Garments List */}
+                          {/* Inbound Garments Image Preview Gallery Strip */}
+                          <div style={{ marginBottom: 14 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                              <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: colors.textMuted }}>
+                                Garment Visual Preview ({order.garments.length})
+                              </span>
+                              <span style={{ fontSize: 10, color: colors.textMuted }}>Click image to inspect</span>
+                            </div>
+                            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, scrollbarWidth: "none" }}>
+                              {order.garments.map((g: any, gIdx: number) => {
+                                const img = getGarmentImageInfo(g);
+                                return (
+                                  <button
+                                    key={g.id || gIdx}
+                                    type="button"
+                                    onClick={() => {
+                                      setInspectGarment({
+                                        id: g.id,
+                                        tagCode: g.tagCode,
+                                        garmentType: g.garmentType,
+                                        serviceKey: g.serviceKey,
+                                        productionStage: "INBOUND",
+                                        colour: g.colour,
+                                        brand: g.brand,
+                                        declaredDamage: g.declaredDamage,
+                                        orderNumber: order.orderNumber,
+                                        customerName: order.customer?.name,
+                                        customerMobile: order.customer?.mobile,
+                                        originStore: order.originLocation?.name,
+                                        photos: g.photos,
+                                        stainPhotoUrl: g.stainPhotoUrl,
+                                      });
+                                      setActivePhotoIndex(0);
+                                    }}
+                                    style={{
+                                      position: "relative",
+                                      width: 68,
+                                      height: 68,
+                                      borderRadius: 8,
+                                      overflow: "hidden",
+                                      border: `1px solid ${colors.border}`,
+                                      backgroundColor: colors.cardSubtle,
+                                      cursor: "pointer",
+                                      flexShrink: 0,
+                                      padding: 0,
+                                      transition: "transform 0.15s ease",
+                                    }}
+                                    title={`Inspect ${g.tagCode}: ${g.garmentType}`}
+                                  >
+                                    <img
+                                      src={img.url}
+                                      alt={g.garmentType}
+                                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                                    />
+                                    <div
+                                      style={{
+                                        position: "absolute",
+                                        bottom: 0,
+                                        left: 0,
+                                        right: 0,
+                                        backgroundColor: "rgba(0,0,0,0.65)",
+                                        color: "#ffffff",
+                                        fontSize: "9px",
+                                        fontWeight: 600,
+                                        textAlign: "center",
+                                        padding: "2px 0",
+                                        whiteSpace: "nowrap",
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                      }}
+                                    >
+                                      {g.garmentType}
+                                    </div>
+                                    {img.isActualPhoto && (
+                                      <span
+                                        style={{
+                                          position: "absolute",
+                                          top: 3,
+                                          right: 3,
+                                          width: 7,
+                                          height: 7,
+                                          borderRadius: "50%",
+                                          backgroundColor: colors.success,
+                                          boxShadow: "0 0 0 1.5px #ffffff",
+                                        }}
+                                        title="Intake photo attached"
+                                      />
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Garments List with Micro Thumbnails */}
                           <div>
                             <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.textMuted, marginBottom: 8 }}>
                               Garments in Order ({order.garments.length} items)
                             </div>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                              {order.garments.map((g: any) => (
-                                <span
-                                  key={g.id}
-                                  style={{
-                                    fontSize: 11,
-                                    fontWeight: 500,
-                                    padding: "3px 8px",
-                                    borderRadius: 4,
-                                    backgroundColor: colors.cardSubtle,
-                                    border: `1px solid ${colors.border}`,
-                                    color: colors.textPrimary,
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: 4,
-                                  }}
-                                >
-                                  <strong>{g.garmentType}</strong>
-                                  <span style={{ color: colors.textMuted }}>({g.serviceKey.replace(/_/g, " ")})</span>
-                                </span>
-                              ))}
+                              {order.garments.map((g: any) => {
+                                const img = getGarmentImageInfo(g);
+                                return (
+                                  <button
+                                    key={g.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setInspectGarment({
+                                        id: g.id,
+                                        tagCode: g.tagCode,
+                                        garmentType: g.garmentType,
+                                        serviceKey: g.serviceKey,
+                                        productionStage: "INBOUND",
+                                        colour: g.colour,
+                                        brand: g.brand,
+                                        declaredDamage: g.declaredDamage,
+                                        orderNumber: order.orderNumber,
+                                        customerName: order.customer?.name,
+                                        customerMobile: order.customer?.mobile,
+                                        originStore: order.originLocation?.name,
+                                        photos: g.photos,
+                                        stainPhotoUrl: g.stainPhotoUrl,
+                                      });
+                                      setActivePhotoIndex(0);
+                                    }}
+                                    style={{
+                                      fontSize: 11,
+                                      fontWeight: 500,
+                                      padding: "3px 8px 3px 4px",
+                                      borderRadius: 6,
+                                      backgroundColor: colors.cardSubtle,
+                                      border: `1px solid ${colors.border}`,
+                                      color: colors.textPrimary,
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 6,
+                                      cursor: "pointer",
+                                      fontFamily: "inherit",
+                                    }}
+                                  >
+                                    <img
+                                      src={img.url}
+                                      alt=""
+                                      style={{ width: 22, height: 22, borderRadius: 4, objectFit: "cover" }}
+                                    />
+                                    <strong>{g.garmentType}</strong>
+                                    <span style={{ color: colors.textMuted }}>({g.serviceKey.replace(/_/g, " ")})</span>
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
@@ -1043,124 +1233,225 @@ export default function FactoryPage() {
               />
 
               {/* Live Scanned Garment & Order Details Card */}
-              {activeGarmentDetail && (
-                <div
-                  style={{
-                    backgroundColor: colors.cardSubtle,
-                    border: `1px solid ${colors.accent}`,
-                    borderRadius: "8px",
-                    padding: "12px 14px",
-                    marginTop: "12px",
-                    marginBottom: "14px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "6px",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontFamily: "monospace", fontWeight: 700, fontSize: "14px", color: colors.accent }}>
-                        {activeGarmentDetail.tagCode}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: "10px",
-                          fontWeight: 700,
-                          padding: "2px 6px",
-                          borderRadius: "4px",
-                          backgroundColor: colors.accentBg,
-                          color: colors.accent,
-                        }}
-                      >
-                        {activeGarmentDetail.productionStage || "RECEIVED"}
-                      </span>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: "12px", fontWeight: 600, color: colors.textPrimary }}>
-                        Order #{activeGarmentDetail.order?.orderNumber}
-                      </span>
+              {activeGarmentDetail && (() => {
+                const img = getGarmentImageInfo(activeGarmentDetail);
+                return (
+                  <div
+                    style={{
+                      backgroundColor: colors.cardSubtle,
+                      border: `1px solid ${colors.accent}`,
+                      borderRadius: "8px",
+                      padding: "12px 14px",
+                      marginTop: "12px",
+                      marginBottom: "14px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                    }}
+                  >
+                    <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                      {/* Image Thumbnail with Click to Inspect */}
                       <button
                         type="button"
-                        onClick={() => setActiveGarmentDetail(null)}
-                        style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: 2 }}
-                        title="Dismiss"
+                        onClick={() => {
+                          setInspectGarment({
+                            id: activeGarmentDetail.id,
+                            tagCode: activeGarmentDetail.tagCode,
+                            garmentType: activeGarmentDetail.garmentType,
+                            serviceKey: activeGarmentDetail.serviceKey,
+                            productionStage: activeGarmentDetail.productionStage,
+                            colour: activeGarmentDetail.colour,
+                            brand: activeGarmentDetail.brand,
+                            declaredDamage: activeGarmentDetail.declaredDamage,
+                            orderNumber: activeGarmentDetail.order?.orderNumber,
+                            customerName: activeGarmentDetail.order?.customer?.name,
+                            customerMobile: activeGarmentDetail.order?.customer?.mobile,
+                            photos: activeGarmentDetail.photos,
+                            stainPhotoUrl: activeGarmentDetail.stainPhotoUrl,
+                          });
+                          setActivePhotoIndex(0);
+                        }}
+                        style={{
+                          position: "relative",
+                          width: 72,
+                          height: 72,
+                          borderRadius: 8,
+                          overflow: "hidden",
+                          flexShrink: 0,
+                          border: `1px solid ${colors.border}`,
+                          backgroundColor: colors.card,
+                          padding: 0,
+                          cursor: "pointer",
+                        }}
+                        title="Click to inspect garment photo"
                       >
-                        <Icons.Close size={13} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ fontSize: "13px", fontWeight: 600, color: colors.textPrimary }}>
-                    {activeGarmentDetail.garmentType} {activeGarmentDetail.colour ? `• ${activeGarmentDetail.colour}` : ""} {activeGarmentDetail.brand ? `(${activeGarmentDetail.brand})` : ""}
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12px", color: colors.textSecondary, flexWrap: "wrap", gap: 4 }}>
-                    <span>Service: <strong>{activeGarmentDetail.serviceKey}</strong></span>
-                    {activeGarmentDetail.order?.customer && (
-                      <span>
-                        Customer: <strong>{activeGarmentDetail.order.customer.name}</strong> ({activeGarmentDetail.order.customer.mobile})
-                      </span>
-                    )}
-                  </div>
-
-                  {activeGarmentDetail.declaredDamage && (
-                    <div style={{ fontSize: "11px", color: colors.warning, marginTop: 2 }}>
-                      Pre-existing condition: {activeGarmentDetail.declaredDamage}
-                    </div>
-                  )}
-
-                  {/* Sister garments in this order */}
-                  {activeGarmentDetail.order?.garments && activeGarmentDetail.order.garments.length > 0 && (
-                    <div style={{ marginTop: "6px", paddingTop: "6px", borderTop: `1px dashed ${colors.border}` }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                        <span style={{ fontSize: "11px", fontWeight: 600, color: colors.textSecondary }}>
-                          Order Items ({activeGarmentDetail.order.garments.length}):
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const sisterTags = activeGarmentDetail.order.garments
-                              .map((g: any) => g.tagCode?.toUpperCase())
-                              .filter(Boolean);
-                            setScannedBatch((prev) => [...new Set([...sisterTags, ...prev])]);
-                            setStatusMsg({ text: `Added all ${sisterTags.length} garments from order #${activeGarmentDetail.order.orderNumber} to batch`, error: false });
-                          }}
+                        <img
+                          src={img.url}
+                          alt={activeGarmentDetail.garmentType}
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                        <div
                           style={{
-                            fontSize: "11px",
-                            fontWeight: 600,
-                            padding: "3px 8px",
-                            borderRadius: "4px",
-                            border: `1px solid ${colors.accent}`,
-                            background: colors.accentBg,
-                            color: colors.accent,
-                            cursor: "pointer",
+                            position: "absolute",
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            backgroundColor: "rgba(0,0,0,0.65)",
+                            color: "#fff",
+                            fontSize: "8.5px",
+                            textAlign: "center",
+                            padding: "1px 0",
                           }}
                         >
-                          + Add All ({activeGarmentDetail.order.garments.length}) to Batch
-                        </button>
-                      </div>
-                      <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-                        {activeGarmentDetail.order.garments.map((sg: any) => (
+                          Inspect
+                        </div>
+                        {img.isActualPhoto && (
                           <span
-                            key={sg.id}
                             style={{
-                              fontSize: "10.5px",
-                              fontFamily: "monospace",
-                              padding: "2px 6px",
-                              borderRadius: "3px",
-                              background: colors.card,
-                              border: `1px solid ${colors.border}`,
-                              color: colors.textPrimary,
+                              position: "absolute",
+                              top: 3,
+                              right: 3,
+                              width: 7,
+                              height: 7,
+                              borderRadius: "50%",
+                              backgroundColor: colors.success,
                             }}
-                          >
-                            {sg.tagCode}: {sg.garmentType} ({sg.productionStage || "REC"})
-                          </span>
-                        ))}
+                          />
+                        )}
+                      </button>
+
+                      {/* Right Details */}
+                      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span style={{ fontFamily: "monospace", fontWeight: 700, fontSize: "14px", color: colors.accent }}>
+                              {activeGarmentDetail.tagCode}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                                backgroundColor: colors.accentBg,
+                                color: colors.accent,
+                              }}
+                            >
+                              {activeGarmentDetail.productionStage || "RECEIVED"}
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span style={{ fontSize: "12px", fontWeight: 600, color: colors.textPrimary }}>
+                              Order #{activeGarmentDetail.order?.orderNumber}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setActiveGarmentDetail(null)}
+                              style={{ background: "none", border: "none", color: colors.textMuted, cursor: "pointer", padding: 2 }}
+                              title="Dismiss"
+                            >
+                              <Icons.Close size={13} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div style={{ fontSize: "13px", fontWeight: 600, color: colors.textPrimary }}>
+                          {activeGarmentDetail.garmentType} {activeGarmentDetail.colour ? `• ${activeGarmentDetail.colour}` : ""} {activeGarmentDetail.brand ? `(${activeGarmentDetail.brand})` : ""}
+                        </div>
+
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11.5px", color: colors.textSecondary, flexWrap: "wrap", gap: 4 }}>
+                          <span>Service: <strong>{activeGarmentDetail.serviceKey}</strong></span>
+                          {activeGarmentDetail.order?.customer && (
+                            <span>
+                              Customer: <strong>{activeGarmentDetail.order.customer.name}</strong>
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  )}
-                </div>
-              )}
+
+                    {activeGarmentDetail.declaredDamage && (
+                      <div style={{ fontSize: "11px", color: colors.warning }}>
+                        Pre-existing condition: {activeGarmentDetail.declaredDamage}
+                      </div>
+                    )}
+
+                    {/* Sister garments in this order */}
+                    {activeGarmentDetail.order?.garments && activeGarmentDetail.order.garments.length > 0 && (
+                      <div style={{ marginTop: "2px", paddingTop: "6px", borderTop: `1px dashed ${colors.border}` }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                          <span style={{ fontSize: "11px", fontWeight: 600, color: colors.textSecondary }}>
+                            Order Items ({activeGarmentDetail.order.garments.length}):
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const sisterTags = activeGarmentDetail.order.garments
+                                .map((g: any) => g.tagCode?.toUpperCase())
+                                .filter(Boolean);
+                              setScannedBatch((prev) => [...new Set([...sisterTags, ...prev])]);
+                              setStatusMsg({ text: `Added all ${sisterTags.length} garments from order #${activeGarmentDetail.order.orderNumber} to batch`, error: false });
+                            }}
+                            style={{
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              padding: "3px 8px",
+                              borderRadius: "4px",
+                              border: `1px solid ${colors.accent}`,
+                              background: colors.accentBg,
+                              color: colors.accent,
+                              cursor: "pointer",
+                            }}
+                          >
+                            + Add All ({activeGarmentDetail.order.garments.length}) to Batch
+                          </button>
+                        </div>
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                          {activeGarmentDetail.order.garments.map((sg: any) => {
+                            const sgImg = getGarmentImageInfo(sg);
+                            return (
+                              <button
+                                key={sg.id}
+                                type="button"
+                                onClick={() => {
+                                  setInspectGarment({
+                                    id: sg.id,
+                                    tagCode: sg.tagCode,
+                                    garmentType: sg.garmentType,
+                                    serviceKey: sg.serviceKey,
+                                    productionStage: sg.productionStage,
+                                    orderNumber: activeGarmentDetail.order?.orderNumber,
+                                    customerName: activeGarmentDetail.order?.customer?.name,
+                                    photos: sg.photos,
+                                    stainPhotoUrl: sg.stainPhotoUrl,
+                                  });
+                                  setActivePhotoIndex(0);
+                                }}
+                                style={{
+                                  fontSize: "10.5px",
+                                  fontFamily: "monospace",
+                                  padding: "2px 6px 2px 3px",
+                                  borderRadius: "4px",
+                                  background: colors.card,
+                                  border: `1px solid ${colors.border}`,
+                                  color: colors.textPrimary,
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 4,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <img src={sgImg.url} alt="" style={{ width: 16, height: 16, borderRadius: 2, objectFit: "cover" }} />
+                                <span>{sg.tagCode}: {sg.garmentType}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, marginTop: activeGarmentDetail ? 0 : 12 }}>
                 <span style={{ fontSize: 12, color: colors.textMuted }}>
@@ -1267,42 +1558,105 @@ export default function FactoryPage() {
                     No garments currently in this stage.
                   </div>
                 ) : (
-                  garments.map((g) => (
-                    <div
-                      key={g.id}
-                      style={{
-                        padding: "10px 12px",
-                        borderBottom: `1px solid ${colors.border}`,
-                        fontSize: 13,
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontWeight: 600, fontFamily: "monospace", color: colors.accent }}>
-                          {g.tagCode}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            padding: "2px 6px",
-                            borderRadius: 4,
-                            backgroundColor: colors.cardSubtle,
-                            color: colors.textSecondary,
+                  garments.map((g) => {
+                    const img = getGarmentImageInfo(g);
+                    return (
+                      <div
+                        key={g.id}
+                        style={{
+                          padding: "10px 12px",
+                          borderBottom: `1px solid ${colors.border}`,
+                          fontSize: 13,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInspectGarment({
+                              id: g.id,
+                              tagCode: g.tagCode,
+                              garmentType: g.garmentType,
+                              serviceKey: g.serviceKey,
+                              productionStage: g.productionStage,
+                              colour: g.colour,
+                              brand: g.brand,
+                              declaredDamage: g.declaredDamage,
+                              lastQcNote: g.lastQcNote,
+                              orderNumber: g.order?.orderNumber,
+                              customerName: g.order?.customer?.name,
+                              customerMobile: g.order?.customer?.mobile,
+                              originStore: allLocations.find((l) => l.id === g.originLocationId)?.name,
+                              photos: g.photos,
+                              stainPhotoUrl: g.stainPhotoUrl,
+                            });
+                            setActivePhotoIndex(0);
                           }}
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 6,
+                            overflow: "hidden",
+                            flexShrink: 0,
+                            border: `1px solid ${colors.border}`,
+                            backgroundColor: colors.cardSubtle,
+                            padding: 0,
+                            cursor: "pointer",
+                            position: "relative",
+                          }}
+                          title="Click to inspect garment photo"
                         >
-                          {g.productionStage}
-                        </span>
-                      </div>
-                      <div style={{ color: colors.textSecondary, marginTop: 2 }}>
-                        {g.garmentType} · {g.serviceKey} {g.colour && `(${g.colour})`} · Order {g.order.orderNumber}
-                      </div>
-                      {g.reworkCount > 0 && (
-                        <div style={{ marginTop: 4, color: colors.danger, fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
-                          <Icons.AlertTriangle size={12} />
-                          <span>Reworked {g.reworkCount}x: {g.lastQcNote}</span>
+                          <img
+                            src={img.url}
+                            alt=""
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                          {img.isActualPhoto && (
+                            <span
+                              style={{
+                                position: "absolute",
+                                top: 2,
+                                right: 2,
+                                width: 6,
+                                height: 6,
+                                borderRadius: "50%",
+                                backgroundColor: colors.success,
+                              }}
+                            />
+                          )}
+                        </button>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontWeight: 600, fontFamily: "monospace", color: colors.accent }}>
+                              {g.tagCode}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                                backgroundColor: colors.cardSubtle,
+                                color: colors.textSecondary,
+                              }}
+                            >
+                              {g.productionStage}
+                            </span>
+                          </div>
+                          <div style={{ color: colors.textSecondary, marginTop: 2, fontSize: 12 }}>
+                            {g.garmentType} · {g.serviceKey} {g.colour && `(${g.colour})`} · Order #{g.order.orderNumber}
+                          </div>
+                          {g.reworkCount > 0 && (
+                            <div style={{ marginTop: 4, color: colors.danger, fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
+                              <Icons.AlertTriangle size={12} />
+                              <span>Reworked {g.reworkCount}x: {g.lastQcNote}</span>
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -1387,48 +1741,121 @@ export default function FactoryPage() {
                     </div>
                   ) : (
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
-                      {pendingQc.map((g) => (
-                        <div
-                          key={g.id}
-                          style={{
-                            backgroundColor: colors.cardSubtle,
-                            padding: 16,
-                            borderRadius: 8,
-                            border: `1px solid ${colors.border}`,
-                            display: "flex",
-                            flexDirection: "column",
-                            justifyContent: "space-between",
-                          }}
-                        >
-                          <div>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                              <span style={{ fontWeight: 700, fontFamily: "monospace", color: colors.accent, fontSize: 14 }}>
-                                {g.tagCode}
-                              </span>
-                              {g.order?.isExpress && (
-                                <span style={{ background: colors.danger, color: "#fff", padding: "2px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
-                                  EXPRESS
+                      {pendingQc.map((g) => {
+                        const img = getGarmentImageInfo(g);
+                        return (
+                          <div
+                            key={g.id}
+                            style={{
+                              backgroundColor: colors.cardSubtle,
+                              padding: 16,
+                              borderRadius: 8,
+                              border: `1px solid ${colors.border}`,
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                            }}
+                          >
+                            <div>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                                <span style={{ fontWeight: 700, fontFamily: "monospace", color: colors.accent, fontSize: 14 }}>
+                                  {g.tagCode}
                                 </span>
+                                {g.order?.isExpress && (
+                                  <span style={{ background: colors.danger, color: "#fff", padding: "2px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
+                                    EXPRESS
+                                  </span>
+                                )}
+                              </div>
+
+                              <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 8 }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setInspectGarment({
+                                      id: g.id,
+                                      tagCode: g.tagCode,
+                                      garmentType: g.garmentType,
+                                      serviceKey: g.serviceKey,
+                                      productionStage: "QUALITY_CHECK",
+                                      colour: g.colour,
+                                      brand: g.brand,
+                                      declaredDamage: g.declaredDamage,
+                                      lastQcNote: g.lastQcNote,
+                                      orderNumber: g.order?.orderNumber,
+                                      customerName: g.order?.customer?.name,
+                                      customerMobile: g.order?.customer?.mobile,
+                                      photos: g.photos,
+                                      stainPhotoUrl: g.stainPhotoUrl,
+                                    });
+                                    setActivePhotoIndex(0);
+                                  }}
+                                  style={{
+                                    width: 64,
+                                    height: 64,
+                                    borderRadius: 6,
+                                    overflow: "hidden",
+                                    flexShrink: 0,
+                                    border: `1px solid ${colors.border}`,
+                                    backgroundColor: colors.card,
+                                    padding: 0,
+                                    cursor: "pointer",
+                                    position: "relative",
+                                  }}
+                                  title="Inspect garment photo"
+                                >
+                                  <img src={img.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                  <div
+                                    style={{
+                                      position: "absolute",
+                                      bottom: 0,
+                                      left: 0,
+                                      right: 0,
+                                      backgroundColor: "rgba(0,0,0,0.65)",
+                                      color: "#fff",
+                                      fontSize: "8.5px",
+                                      textAlign: "center",
+                                      padding: "1px 0",
+                                    }}
+                                  >
+                                    Inspect
+                                  </div>
+                                  {img.isActualPhoto && (
+                                    <span
+                                      style={{
+                                        position: "absolute",
+                                        top: 2,
+                                        right: 2,
+                                        width: 6,
+                                        height: 6,
+                                        borderRadius: "50%",
+                                        backgroundColor: colors.success,
+                                      }}
+                                    />
+                                  )}
+                                </button>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ fontSize: 14, fontWeight: 600 }}>
+                                    {g.garmentType} — {g.serviceKey}
+                                  </div>
+                                  <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
+                                    Order: #{g.order?.orderNumber} ({g.order?.customer?.name})
+                                  </div>
+                                  {g.colour && <div style={{ fontSize: 12, color: colors.textSecondary }}>Colour: {g.colour}</div>}
+                                </div>
+                              </div>
+
+                              {g.declaredDamage && (
+                                <div style={{ marginTop: 6, background: colors.warningLight, border: `1px solid ${colors.warning}`, color: colors.warning, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
+                                  Known damage: {g.declaredDamage}
+                                </div>
+                              )}
+                              {g.reworkCount > 0 && (
+                                <div style={{ marginTop: 6, background: colors.dangerLight, border: `1px solid ${colors.danger}`, color: colors.danger, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
+                                  Prior rework: {g.lastQcNote}
+                                </div>
                               )}
                             </div>
-                            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6 }}>
-                              {g.garmentType} — {g.serviceKey}
-                            </div>
-                            <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
-                              Order: {g.order?.orderNumber} ({g.order?.customer?.name})
-                            </div>
-                            {g.colour && <div style={{ fontSize: 12, color: colors.textSecondary }}>Colour: {g.colour}</div>}
-                            {g.declaredDamage && (
-                              <div style={{ marginTop: 8, background: colors.warningLight, border: `1px solid ${colors.warning}`, color: colors.warning, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
-                                Known damage: {g.declaredDamage}
-                              </div>
-                            )}
-                            {g.reworkCount > 0 && (
-                              <div style={{ marginTop: 8, background: colors.dangerLight, border: `1px solid ${colors.danger}`, color: colors.danger, padding: "6px 8px", borderRadius: 4, fontSize: 11 }}>
-                                Prior rework: {g.lastQcNote}
-                              </div>
-                            )}
-                          </div>
 
                           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
                             <button
@@ -1480,8 +1907,9 @@ export default function FactoryPage() {
                             </button>
                           </div>
                         </div>
-                      ))}
-                    </div>
+                      );
+                    })}
+                  </div>
                   )
                 ) : (
                   /* PACKED GARMENTS VIEW */
@@ -1536,15 +1964,75 @@ export default function FactoryPage() {
                                 </span>
                               </div>
 
-                              <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6 }}>
-                                {g.garmentType} — {g.serviceKey}
-                              </div>
+                              <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 8 }}>
+                                {(() => {
+                                  const img = getGarmentImageInfo(g);
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setInspectGarment({
+                                          id: g.id,
+                                          tagCode: g.tagCode,
+                                          garmentType: g.garmentType,
+                                          serviceKey: g.serviceKey,
+                                          productionStage: "PACKED",
+                                          colour: g.colour,
+                                          brand: g.brand,
+                                          declaredDamage: g.declaredDamage,
+                                          lastQcNote: g.lastQcNote,
+                                          orderNumber: g.order?.orderNumber,
+                                          customerName: g.order?.customer?.name,
+                                          customerMobile: g.order?.customer?.mobile,
+                                          originStore: destLoc?.name,
+                                          photos: g.photos,
+                                          stainPhotoUrl: g.stainPhotoUrl,
+                                        });
+                                        setActivePhotoIndex(0);
+                                      }}
+                                      style={{
+                                        width: 56,
+                                        height: 56,
+                                        borderRadius: 6,
+                                        overflow: "hidden",
+                                        flexShrink: 0,
+                                        border: `1px solid ${colors.border}`,
+                                        backgroundColor: colors.card,
+                                        padding: 0,
+                                        cursor: "pointer",
+                                        position: "relative",
+                                      }}
+                                      title="Inspect finished garment photo"
+                                    >
+                                      <img src={img.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                      {img.isActualPhoto && (
+                                        <span
+                                          style={{
+                                            position: "absolute",
+                                            top: 2,
+                                            right: 2,
+                                            width: 6,
+                                            height: 6,
+                                            borderRadius: "50%",
+                                            backgroundColor: colors.success,
+                                          }}
+                                        />
+                                      )}
+                                    </button>
+                                  );
+                                })()}
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ fontSize: 14, fontWeight: 600 }}>
+                                    {g.garmentType} — {g.serviceKey}
+                                  </div>
 
-                              <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
-                                Order: {g.order?.orderNumber} ({g.order?.customer?.name})
-                              </div>
+                                  <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
+                                    Order: #{g.order?.orderNumber} ({g.order?.customer?.name})
+                                  </div>
 
-                              {g.colour && <div style={{ fontSize: 12, color: colors.textSecondary }}>Colour: {g.colour}</div>}
+                                  {g.colour && <div style={{ fontSize: 12, color: colors.textSecondary }}>Colour: {g.colour}</div>}
+                                </div>
+                              </div>
 
                               <div style={{ marginTop: 8, fontSize: 12, color: colors.textSecondary }}>
                                 Destination Store: <strong>{destLoc ? `${destLoc.name} (${destLoc.code})` : "Pickup Point"}</strong>
@@ -1753,6 +2241,286 @@ export default function FactoryPage() {
           </div>
         )}
       </div>
+
+      {/* Hidden File Input for Mobile Camera / Photo Upload */}
+      <input
+        ref={stagePhotoInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        style={{ display: "none" }}
+        onChange={handleStagePhotoUpload}
+      />
+
+      {/* Garment Image Inspection & Photo Modal */}
+      {inspectGarment && (() => {
+        const imgInfo = getGarmentImageInfo(inspectGarment);
+        const photosList = imgInfo.allPhotos;
+        const currentPhoto = photosList[activePhotoIndex] || photosList[0] || { url: imgInfo.url, label: "Preview" };
+
+        return (
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: "rgba(0, 0, 0, 0.75)",
+              zIndex: 9999,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "16px",
+            }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setInspectGarment(null);
+            }}
+          >
+            <div
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: 12,
+                maxWidth: 780,
+                width: "100%",
+                maxHeight: "90vh",
+                overflowY: "auto",
+                border: `1px solid ${colors.border}`,
+                boxShadow: "0 20px 40px rgba(0, 0, 0, 0.4)",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              {/* Modal Header */}
+              <div
+                style={{
+                  padding: "14px 20px",
+                  borderBottom: `1px solid ${colors.border}`,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  backgroundColor: colors.cardSubtle,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <span style={{ fontFamily: "monospace", fontWeight: 700, fontSize: 15, color: colors.accent }}>
+                    {inspectGarment.tagCode}
+                  </span>
+                  {inspectGarment.productionStage && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        padding: "3px 8px",
+                        borderRadius: 4,
+                        backgroundColor: colors.accentBg,
+                        color: colors.accent,
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {inspectGarment.productionStage}
+                    </span>
+                  )}
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 600,
+                      padding: "2px 6px",
+                      borderRadius: 4,
+                      backgroundColor: imgInfo.isActualPhoto ? colors.successLight : colors.card,
+                      color: imgInfo.isActualPhoto ? colors.success : colors.textMuted,
+                      border: `1px solid ${colors.border}`,
+                    }}
+                  >
+                    {imgInfo.isActualPhoto ? "Uploaded Photo" : "Visual Catalog Reference"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectGarment(null)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: colors.textSecondary,
+                    cursor: "pointer",
+                    padding: 4,
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
+                  <Icons.Close size={18} />
+                </button>
+              </div>
+
+              {/* Modal Content Grid */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                  gap: 20,
+                  padding: 20,
+                }}
+              >
+                {/* Left Column: Image Viewer */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div
+                    style={{
+                      width: "100%",
+                      height: 320,
+                      borderRadius: 8,
+                      overflow: "hidden",
+                      border: `1px solid ${colors.border}`,
+                      backgroundColor: "#111111",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      position: "relative",
+                    }}
+                  >
+                    <img
+                      src={currentPhoto.url}
+                      alt={inspectGarment.garmentType}
+                      style={{
+                        maxWidth: "100%",
+                        maxHeight: "100%",
+                        objectFit: "contain",
+                        display: "block",
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: 8,
+                        left: 8,
+                        padding: "3px 8px",
+                        borderRadius: 4,
+                        backgroundColor: "rgba(0,0,0,0.75)",
+                        color: "#ffffff",
+                        fontSize: 11,
+                        fontWeight: 500,
+                      }}
+                    >
+                      {currentPhoto.label}
+                    </div>
+                  </div>
+
+                  {/* Multiple Photos Thumbnails Strip */}
+                  {photosList.length > 1 && (
+                    <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+                      {photosList.map((p, idx) => (
+                        <button
+                          key={p.url + idx}
+                          type="button"
+                          onClick={() => setActivePhotoIndex(idx)}
+                          style={{
+                            width: 56,
+                            height: 56,
+                            borderRadius: 6,
+                            overflow: "hidden",
+                            border: activePhotoIndex === idx ? `2px solid ${colors.accent}` : `1px solid ${colors.border}`,
+                            padding: 0,
+                            cursor: "pointer",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <img src={p.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Upload Stage Photo Action Button */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => stagePhotoInputRef.current?.click()}
+                      disabled={uploadingStagePhoto}
+                      style={{
+                        width: "100%",
+                        padding: "10px 14px",
+                        borderRadius: 6,
+                        border: `1px solid ${colors.accent}`,
+                        background: colors.accentBg,
+                        color: colors.accent,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: uploadingStagePhoto ? "not-allowed" : "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                        fontFamily: "inherit",
+                      }}
+                    >
+                      <Icons.Camera size={14} />
+                      <span>{uploadingStagePhoto ? "Uploading Photo..." : "Capture / Upload Stage Photo"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right Column: Garment & Order Metadata */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  <div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: colors.textPrimary, marginBottom: 4 }}>
+                      {inspectGarment.garmentType}
+                    </div>
+                    <div style={{ fontSize: 13, color: colors.textSecondary }}>
+                      Service: <strong>{inspectGarment.serviceKey}</strong>
+                    </div>
+                  </div>
+
+                  <div style={{ padding: "12px 14px", borderRadius: 8, backgroundColor: colors.cardSubtle, border: `1px solid ${colors.border}` }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", color: colors.textMuted, marginBottom: 6 }}>
+                      Order & Customer Information
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: colors.textPrimary }}>
+                      Order #{inspectGarment.orderNumber}
+                    </div>
+                    {inspectGarment.customerName && (
+                      <div style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
+                        Customer: <strong>{inspectGarment.customerName}</strong> ({inspectGarment.customerMobile})
+                      </div>
+                    )}
+                    {inspectGarment.originStore && (
+                      <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }}>
+                        Origin Store: {inspectGarment.originStore}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ padding: "12px 14px", borderRadius: 8, backgroundColor: colors.cardSubtle, border: `1px solid ${colors.border}` }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", color: colors.textMuted, marginBottom: 6 }}>
+                      Garment Attributes & Inspection Notes
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, fontSize: 12, marginBottom: 8 }}>
+                      <div>
+                        <span style={{ color: colors.textMuted }}>Colour:</span>{" "}
+                        <strong>{inspectGarment.colour || "Standard"}</strong>
+                      </div>
+                      <div>
+                        <span style={{ color: colors.textMuted }}>Brand:</span>{" "}
+                        <strong>{inspectGarment.brand || "—"}</strong>
+                      </div>
+                    </div>
+
+                    {inspectGarment.declaredDamage && (
+                      <div style={{ marginTop: 6, padding: "8px 10px", borderRadius: 6, backgroundColor: colors.warningLight, border: `1px solid ${colors.warning}`, color: colors.warning, fontSize: 11 }}>
+                        <strong>Intake Defect:</strong> {inspectGarment.declaredDamage}
+                      </div>
+                    )}
+
+                    {inspectGarment.lastQcNote && (
+                      <div style={{ marginTop: 6, padding: "8px 10px", borderRadius: 6, backgroundColor: colors.dangerLight, border: `1px solid ${colors.danger}`, color: colors.danger, fontSize: 11 }}>
+                        <strong>Prior QC Note:</strong> {inspectGarment.lastQcNote}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </AppShell>
   );
 }

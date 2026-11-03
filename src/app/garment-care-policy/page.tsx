@@ -19,3 +19,4 @@ export default function GarmentCarePolicyPage() {
   if (!policy) notFound();
   return <PolicyLayout policy={policy} />;
 }
+

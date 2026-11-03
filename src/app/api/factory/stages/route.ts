@@ -94,6 +94,11 @@ export const GET = route(async (req, actor) => {
         productionStage: true,
         reworkCount: true,
         lastQcNote: true,
+        stainPhotoUrl: true,
+        photos: {
+          select: { id: true, url: true, createdAt: true },
+          orderBy: { createdAt: "desc" },
+        },
         createdAt: true,
         order: {
           select: {
@@ -110,6 +115,11 @@ export const GET = route(async (req, actor) => {
                 garmentType: true,
                 productionStage: true,
                 serviceKey: true,
+                stainPhotoUrl: true,
+                photos: {
+                  select: { id: true, url: true },
+                  take: 1,
+                },
               },
             },
           },
@@ -157,6 +167,12 @@ export const GET = route(async (req, actor) => {
           custodyState: true,
           colour: true,
           brand: true,
+          declaredDamage: true,
+          stainPhotoUrl: true,
+          photos: {
+            select: { id: true, url: true, createdAt: true },
+            orderBy: { createdAt: "desc" },
+          },
         },
       },
     },
@@ -197,10 +213,13 @@ export const GET = route(async (req, actor) => {
 });
 
 const postBodySchema = z.object({
-  action: z.enum(["batch_stage", "receive_inbound"]).optional(),
+  action: z.enum(["batch_stage", "receive_inbound", "attach_photo"]).optional(),
   orderId: z.string().optional(),
   orderIds: z.array(z.string()).optional(),
-  locationId: z.string(),
+  locationId: z.string().optional(),
+  garmentId: z.string().optional(),
+  photoUrl: z.string().optional(),
+  isStain: z.boolean().optional(),
   stage: z.enum(["RECEIVED", "IN_PROCESSING", "QUALITY_CHECK", "PACKED"]).optional(),
   targetStage: z.enum(["RECEIVED", "IN_PROCESSING", "QUALITY_CHECK", "PACKED"]).optional(),
   tagCodes: z.array(z.string()).optional(),
@@ -211,10 +230,65 @@ export const POST = route(async (req, actor) => {
   const json = await req.json();
   const input = postBodySchema.parse(json);
 
-  const canScan = canAccessLocation(actor, "factory.scan", input.locationId);
-  const canRead = canAccessLocation(actor, "order.read", input.locationId);
+  // Photo attachment action for factory operators and QC inspectors
+  if (input.action === "attach_photo") {
+    if (!input.garmentId || !input.photoUrl) {
+      throw new HttpError(400, "garmentId and photoUrl are required");
+    }
+    const garment = await db.garment.findFirst({
+      where: {
+        id: input.garmentId,
+        order: { organizationId: actor.organizationId },
+      },
+      include: { order: true },
+    });
+    if (!garment) throw new HttpError(404, "Garment not found");
+
+    const createdPhoto = await db.garmentPhoto.create({
+      data: {
+        garmentId: garment.id,
+        url: input.photoUrl,
+      },
+    });
+
+    if (input.isStain) {
+      await db.garment.update({
+        where: { id: garment.id },
+        data: { stainPhotoUrl: input.photoUrl },
+      });
+    }
+
+    await audit(
+      {
+        organizationId: actor.organizationId,
+        userId: actor.userId,
+        locationId: input.locationId || garment.originLocationId,
+        action: "UPDATE",
+        entity: "GarmentPhoto",
+        entityId: createdPhoto.id,
+        after: {
+          garmentId: garment.id,
+          tagCode: garment.tagCode,
+          orderNumber: garment.order?.orderNumber,
+          photoUrl: input.photoUrl,
+          isStain: input.isStain,
+        },
+        ip: req.headers.get("x-forwarded-for"),
+      }
+    );
+
+    return NextResponse.json({ ok: true, photo: createdPhoto });
+  }
+
+  if (!input.locationId) {
+    throw new HttpError(400, "locationId is required for factory operations");
+  }
+  const locationId = input.locationId;
+
+  const canScan = canAccessLocation(actor, "factory.scan", locationId);
+  const canRead = canAccessLocation(actor, "order.read", locationId);
   if (!canScan && !canRead) {
-    assertLocationAccess(actor, "factory.scan", input.locationId);
+    assertLocationAccess(actor, "factory.scan", locationId);
   }
 
   // 1. One-click / Bulk Inbound Intake Action
@@ -242,7 +316,7 @@ export const POST = route(async (req, actor) => {
         where: { id: { in: allGarmentIds } },
         data: {
           custodyState: "AT_FACTORY",
-          custodyLocationId: input.locationId,
+          custodyLocationId: locationId,
           productionStage: targetStage,
         },
       });
@@ -253,7 +327,7 @@ export const POST = route(async (req, actor) => {
         where: { id: { in: orderIds } },
         data: {
           status: targetStage === "RECEIVED" ? "AT_FACTORY" : "IN_PROCESSING",
-          currentLocationId: input.locationId,
+          currentLocationId: locationId,
           updatedAt: new Date(),
         },
       });
@@ -265,7 +339,7 @@ export const POST = route(async (req, actor) => {
           stage: targetStage,
           action: "RECEIVE",
           operatorId: actor.userId,
-          locationId: input.locationId,
+          locationId: locationId,
           notes: `Direct intake into central plant (${ordersToReceive.length} orders)`,
         })),
       });
@@ -277,7 +351,7 @@ export const POST = route(async (req, actor) => {
             orderId: order.id,
             status: targetStage === "RECEIVED" ? "AT_FACTORY" : "IN_PROCESSING",
             userId: actor.userId,
-            locationId: input.locationId,
+            locationId: locationId,
             note: "Confirmed counter order received into plant floor to start processing",
           },
         });
@@ -287,7 +361,7 @@ export const POST = route(async (req, actor) => {
         {
           organizationId: actor.organizationId,
           userId: actor.userId,
-          locationId: input.locationId,
+          locationId: locationId,
           action: "UPDATE",
           entity: "ProductionBatch",
           after: {
@@ -368,7 +442,7 @@ export const POST = route(async (req, actor) => {
       data: {
         productionStage: targetStage,
         custodyState: "AT_FACTORY",
-        custodyLocationId: input.locationId,
+        custodyLocationId: locationId,
       },
     });
 
@@ -379,7 +453,7 @@ export const POST = route(async (req, actor) => {
         stage: targetStage,
         action: "SCAN",
         operatorId: actor.userId,
-        locationId: input.locationId,
+        locationId: locationId,
         notes: `Batch advanced to ${targetStage}`,
       })),
     });
@@ -409,7 +483,7 @@ export const POST = route(async (req, actor) => {
             orderId,
             status: nextStatus as any,
             userId: actor.userId,
-            locationId: input.locationId,
+            locationId: locationId,
             note: `Progressed to ${nextStatus} via batch factory scan`,
           },
         });
@@ -421,7 +495,7 @@ export const POST = route(async (req, actor) => {
       {
         organizationId: actor.organizationId,
         userId: actor.userId,
-        locationId: input.locationId,
+        locationId: locationId,
         action: "UPDATE",
         entity: "ProductionBatch",
         after: {

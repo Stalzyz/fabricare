@@ -19,3 +19,4 @@ export default function ContactGrievancePolicyPage() {
   if (!policy) notFound();
   return <PolicyLayout policy={policy} />;
 }
+

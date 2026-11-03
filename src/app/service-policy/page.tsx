@@ -19,3 +19,4 @@ export default function ServicePolicyPage() {
   if (!policy) notFound();
   return <PolicyLayout policy={policy} />;
 }
+

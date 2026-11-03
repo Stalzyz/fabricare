@@ -19,3 +19,4 @@ export default function PrivacyPolicyPage() {
   if (!policy) notFound();
   return <PolicyLayout policy={policy} />;
 }
+
