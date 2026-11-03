@@ -138,10 +138,68 @@ export const GET = route(async (req, actor) => {
     }
   });
 
-  return NextResponse.json({ garments, stageCounts });
+  // Fetch confirmed inbound orders booked across counters (pipeline awaiting intake)
+  const inboundOrders = await db.order.findMany({
+    where: {
+      organizationId: actor.organizationId,
+      deletedAt: null,
+      status: { in: ["RECEIVED_AT_PICKUP", "IN_COLLECTION_MANIFEST"] },
+    },
+    include: {
+      customer: { select: { name: true, mobile: true } },
+      garments: {
+        select: {
+          id: true,
+          tagCode: true,
+          garmentType: true,
+          serviceKey: true,
+          productionStage: true,
+          custodyState: true,
+          colour: true,
+          brand: true,
+        },
+      },
+    },
+    orderBy: [{ isExpress: "desc" }, { createdAt: "desc" }],
+    take: 60,
+  });
+
+  const locIds = [...new Set(inboundOrders.map((o) => o.originLocationId))];
+  const locations = await db.location.findMany({
+    where: { id: { in: locIds } },
+    select: { id: true, code: true, name: true },
+  });
+  const locMap = new Map(locations.map((l) => [l.id, l]));
+
+  const enrichedInbound = inboundOrders.map((o) => ({
+    id: o.id,
+    orderNumber: o.orderNumber,
+    status: o.status,
+    isExpress: o.isExpress,
+    promisedAt: o.promisedAt,
+    createdAt: o.createdAt,
+    customer: o.customer,
+    originLocation: locMap.get(o.originLocationId) || { id: o.originLocationId, code: "STORE", name: "Store Counter" },
+    garments: o.garments,
+    totalGarments: o.garments.length,
+  }));
+
+  return NextResponse.json({
+    garments,
+    stageCounts,
+    inboundOrders: enrichedInbound,
+    inboundStats: {
+      totalOrders: enrichedInbound.length,
+      totalGarments: enrichedInbound.reduce((sum, o) => sum + o.totalGarments, 0),
+      expressOrders: enrichedInbound.filter((o) => o.isExpress).length,
+    },
+  });
 });
 
 const postBodySchema = z.object({
+  action: z.enum(["batch_stage", "receive_inbound"]).optional(),
+  orderId: z.string().optional(),
+  orderIds: z.array(z.string()).optional(),
   locationId: z.string(),
   stage: z.enum(["RECEIVED", "IN_PROCESSING", "QUALITY_CHECK", "PACKED"]).optional(),
   targetStage: z.enum(["RECEIVED", "IN_PROCESSING", "QUALITY_CHECK", "PACKED"]).optional(),
@@ -152,17 +210,112 @@ const postBodySchema = z.object({
 export const POST = route(async (req, actor) => {
   const json = await req.json();
   const input = postBodySchema.parse(json);
-  const targetStage = (input.stage || input.targetStage || "IN_PROCESSING") as ProductionStage;
-  const rawTags = input.tagCodes || input.scans || [];
-
-  if (rawTags.length === 0) {
-    return NextResponse.json({ error: "At least one tagCode is required" }, { status: 400 });
-  }
 
   const canScan = canAccessLocation(actor, "factory.scan", input.locationId);
   const canRead = canAccessLocation(actor, "order.read", input.locationId);
   if (!canScan && !canRead) {
     assertLocationAccess(actor, "factory.scan", input.locationId);
+  }
+
+  // 1. One-click / Bulk Inbound Intake Action
+  if (input.action === "receive_inbound") {
+    const targetOrderIds = input.orderIds || (input.orderId ? [input.orderId] : []);
+    const ordersWhere = targetOrderIds.length > 0
+      ? { id: { in: targetOrderIds }, organizationId: actor.organizationId, deletedAt: null }
+      : { organizationId: actor.organizationId, deletedAt: null, status: { in: ["RECEIVED_AT_PICKUP", "IN_COLLECTION_MANIFEST"] as any } };
+
+    const ordersToReceive = await db.order.findMany({
+      where: ordersWhere,
+      include: { garments: true },
+    });
+
+    if (ordersToReceive.length === 0) {
+      return NextResponse.json({ ok: false, error: "No inbound orders found to receive" }, { status: 404 });
+    }
+
+    const allGarmentIds = ordersToReceive.flatMap((o) => o.garments.map((g) => g.id));
+    const targetStage = (input.stage || input.targetStage || "IN_PROCESSING") as ProductionStage;
+
+    await db.$transaction(async (tx) => {
+      // Move all garments to factory and target stage
+      await tx.garment.updateMany({
+        where: { id: { in: allGarmentIds } },
+        data: {
+          custodyState: "AT_FACTORY",
+          custodyLocationId: input.locationId,
+          productionStage: targetStage,
+        },
+      });
+
+      // Update orders to IN_PROCESSING or AT_FACTORY
+      const orderIds = ordersToReceive.map((o) => o.id);
+      await tx.order.updateMany({
+        where: { id: { in: orderIds } },
+        data: {
+          status: targetStage === "RECEIVED" ? "AT_FACTORY" : "IN_PROCESSING",
+          currentLocationId: input.locationId,
+          updatedAt: new Date(),
+        },
+      });
+
+      // Create production logs
+      await tx.productionLog.createMany({
+        data: allGarmentIds.map((gId) => ({
+          garmentId: gId,
+          stage: targetStage,
+          action: "RECEIVE",
+          operatorId: actor.userId,
+          locationId: input.locationId,
+          notes: `Direct intake into central plant (${ordersToReceive.length} orders)`,
+        })),
+      });
+
+      // Create order status history
+      for (const order of ordersToReceive) {
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            status: targetStage === "RECEIVED" ? "AT_FACTORY" : "IN_PROCESSING",
+            userId: actor.userId,
+            locationId: input.locationId,
+            note: "Confirmed counter order received into plant floor to start processing",
+          },
+        });
+      }
+
+      await audit(
+        {
+          organizationId: actor.organizationId,
+          userId: actor.userId,
+          locationId: input.locationId,
+          action: "UPDATE",
+          entity: "ProductionBatch",
+          after: {
+            action: "RECEIVE_INBOUND",
+            ordersCount: ordersToReceive.length,
+            garmentsCount: allGarmentIds.length,
+            targetStage,
+          },
+          ip: req.headers.get("x-forwarded-for"),
+        },
+        tx
+      );
+    });
+
+    return NextResponse.json({
+      ok: true,
+      receivedOrdersCount: ordersToReceive.length,
+      updatedGarmentsCount: allGarmentIds.length,
+      targetStage,
+    });
+  }
+
+  // 2. Barcode Scanning Batch Stage Progression
+  const targetStage = (input.stage || input.targetStage || "IN_PROCESSING") as ProductionStage;
+  const rawTags = input.tagCodes || input.scans || [];
+
+  if (rawTags.length === 0) {
+    return NextResponse.json({ error: "At least one tagCode is required" }, { status: 400 });
   }
 
   const scannedTags = [...new Set(rawTags.map(tagCodeFromScan))];

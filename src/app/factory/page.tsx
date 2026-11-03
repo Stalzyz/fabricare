@@ -82,11 +82,15 @@ export default function FactoryPage() {
   const { isDarkMode, colors } = useTheme();
   const [factories, setFactories] = useState<Location[]>([]);
   const [factoryId, setFactoryId] = useState("");
-  const [tab, setTab] = useState<"scan" | "overview" | "qc">("scan");
+  const [tab, setTab] = useState<"scan" | "inbound" | "overview" | "qc">("scan");
   const [targetStage, setTargetStage] = useState<"IN_PROCESSING" | "QUALITY_CHECK" | "PACKED">("IN_PROCESSING");
   const [scanInput, setScanInput] = useState("");
   const [scannedBatch, setScannedBatch] = useState<string[]>([]);
   const [garments, setGarments] = useState<Garment[]>([]);
+  const [inboundOrders, setInboundOrders] = useState<any[]>([]);
+  const [inboundStats, setInboundStats] = useState<{ totalOrders: number; totalGarments: number; expressOrders: number } | null>(null);
+  const [inboundSearch, setInboundSearch] = useState("");
+  const [receivingOrderId, setReceivingOrderId] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; error?: boolean } | null>(null);
@@ -131,6 +135,8 @@ export default function FactoryPage() {
       if (stageRes.ok) {
         const d = await stageRes.json();
         setGarments(d.garments ?? []);
+        setInboundOrders(d.inboundOrders ?? []);
+        setInboundStats(d.inboundStats ?? { totalOrders: 0, totalGarments: 0, expressOrders: 0 });
       }
       if (metRes.ok) {
         const m = await metRes.json();
@@ -140,6 +146,41 @@ export default function FactoryPage() {
       setStatusMsg({ text: "Could not load factory updates", error: true });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleReceiveInbound(orderId?: string) {
+    if (!factoryId) return;
+    setReceivingOrderId(orderId || "all");
+    try {
+      const res = await fetch("/api/factory/stages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "receive_inbound",
+          locationId: factoryId,
+          orderId: orderId,
+          targetStage: "IN_PROCESSING",
+        }),
+      });
+      const d = await res.json();
+      if (res.ok && d.ok) {
+        playTone(523.25, "triangle", 0.1);
+        setTimeout(() => playTone(659.25, "triangle", 0.15), 100);
+        setStatusMsg({
+          text: orderId
+            ? `Order received into plant floor! ${d.updatedGarmentsCount} garments queued for processing.`
+            : `All ${d.receivedOrdersCount} inbound orders received! ${d.updatedGarmentsCount} garments queued for wash.`,
+          error: false,
+        });
+        await refreshData();
+      } else {
+        setStatusMsg({ text: d.error || "Failed to receive order into plant", error: true });
+      }
+    } catch {
+      setStatusMsg({ text: "Network error receiving inbound order", error: true });
+    } finally {
+      setReceivingOrderId(null);
     }
   }
 
@@ -445,6 +486,11 @@ export default function FactoryPage() {
           }}
         >
           {[
+            {
+              key: "inbound",
+              label: `Inbound Pipeline (${inboundStats?.totalOrders ?? inboundOrders.length})`,
+              icon: <Icons.Package size={14} />,
+            },
             { key: "scan", label: "Floor Barcode Scanner", icon: <Icons.Scan size={14} /> },
             { key: "overview", label: "Plant Command", icon: <Icons.Factory size={14} /> },
             { key: "qc", label: `QC Inspection (${metrics?.stages?.QUALITY_CHECK ?? 0})`, icon: <Icons.CheckCircle size={14} /> },
@@ -594,9 +640,357 @@ export default function FactoryPage() {
           </div>
         )}
 
+        {/* TAB 0: INBOUND CONFIRMED ORDERS PIPELINE */}
+        {tab === "inbound" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            {/* Header & Bulk Actions */}
+            <div
+              style={{
+                backgroundColor: colors.card,
+                padding: "20px 24px",
+                borderRadius: 12,
+                border: `1px solid ${colors.border}`,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 16,
+              }}
+            >
+              <div>
+                <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px", color: colors.textPrimary }}>
+                  Confirmed Orders Awaiting Plant Processing
+                </h2>
+                <p style={{ fontSize: 13, color: colors.textSecondary, margin: 0 }}>
+                  Confirmed orders booked across retail counters. Click <strong>Receive to Wash</strong> to intake garments into the central plant floor.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <div style={{ position: "relative", minWidth: 240 }}>
+                  <input
+                    type="text"
+                    value={inboundSearch}
+                    onChange={(e) => setInboundSearch(e.target.value)}
+                    placeholder="Search order #, customer, store..."
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px 8px 34px",
+                      borderRadius: 8,
+                      border: `1px solid ${colors.border}`,
+                      backgroundColor: colors.cardSubtle,
+                      color: colors.textPrimary,
+                      fontSize: 13,
+                      fontFamily: "inherit",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  <div style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: colors.textMuted }}>
+                    <Icons.Search size={14} />
+                  </div>
+                </div>
+
+                {inboundOrders.length > 0 && (
+                  <button
+                    onClick={() => handleReceiveInbound()}
+                    disabled={receivingOrderId !== null}
+                    style={{
+                      padding: "9px 18px",
+                      borderRadius: 8,
+                      backgroundColor: colors.accent,
+                      color: "#ffffff",
+                      border: "none",
+                      fontWeight: 600,
+                      fontSize: 13,
+                      cursor: receivingOrderId ? "not-allowed" : "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    <Icons.Layers size={14} />
+                    <span>{receivingOrderId === "all" ? "Receiving All..." : `Receive All (${inboundOrders.length}) to Wash`}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Inbound KPI Summary Cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
+              <div style={{ padding: "16px 20px", borderRadius: 10, backgroundColor: colors.card, border: `1px solid ${colors.border}` }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: colors.textMuted, textTransform: "uppercase" }}>Awaiting Intake</div>
+                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4, color: colors.textPrimary }}>
+                  {inboundStats?.totalOrders ?? inboundOrders.length} <span style={{ fontSize: 13, fontWeight: 400, color: colors.textMuted }}>orders</span>
+                </div>
+              </div>
+              <div style={{ padding: "16px 20px", borderRadius: 10, backgroundColor: colors.card, border: `1px solid ${colors.border}` }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: colors.textMuted, textTransform: "uppercase" }}>Total Garments</div>
+                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4, color: colors.textPrimary }}>
+                  {inboundStats?.totalGarments ?? 0} <span style={{ fontSize: 13, fontWeight: 400, color: colors.textMuted }}>items</span>
+                </div>
+              </div>
+              <div style={{ padding: "16px 20px", borderRadius: 10, backgroundColor: colors.card, border: `1px solid ${colors.border}` }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: colors.textMuted, textTransform: "uppercase" }}>Express Priority</div>
+                <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4, color: colors.warning }}>
+                  {inboundStats?.expressOrders ?? 0} <span style={{ fontSize: 13, fontWeight: 400, color: colors.textMuted }}>rush orders</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Inbound Orders Cards Grid */}
+            {(() => {
+              const filtered = inboundOrders.filter((o) => {
+                if (!inboundSearch.trim()) return true;
+                const q = inboundSearch.toLowerCase();
+                return (
+                  o.orderNumber?.toLowerCase().includes(q) ||
+                  o.customer?.name?.toLowerCase().includes(q) ||
+                  o.customer?.mobile?.includes(q) ||
+                  o.originLocation?.name?.toLowerCase().includes(q) ||
+                  o.originLocation?.code?.toLowerCase().includes(q)
+                );
+              });
+
+              if (filtered.length === 0) {
+                return (
+                  <div
+                    style={{
+                      padding: "48px 24px",
+                      borderRadius: 12,
+                      backgroundColor: colors.card,
+                      border: `1px dashed ${colors.border}`,
+                      textAlign: "center",
+                    }}
+                  >
+                    <div style={{ color: colors.textMuted, marginBottom: 8 }}>
+                      <Icons.CheckCircle size={32} />
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: colors.textPrimary, marginBottom: 4 }}>
+                      No Pending Inbound Orders
+                    </div>
+                    <p style={{ fontSize: 13, color: colors.textMuted, margin: "0 0 16px" }}>
+                      All confirmed counter orders have been received into the plant floor.
+                    </p>
+                    <button
+                      onClick={() => setTab("scan")}
+                      style={{
+                        padding: "8px 16px",
+                        borderRadius: 6,
+                        backgroundColor: colors.cardSubtle,
+                        border: `1px solid ${colors.border}`,
+                        color: colors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: 500,
+                        cursor: "pointer",
+                        fontFamily: "inherit",
+                      }}
+                    >
+                      Go to Floor Scanner &rarr;
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+                  {filtered.map((order) => {
+                    const isReceiving = receivingOrderId === order.id;
+                    return (
+                      <div
+                        key={order.id}
+                        style={{
+                          backgroundColor: colors.card,
+                          borderRadius: 12,
+                          border: `1px solid ${order.isExpress ? colors.warning : colors.border}`,
+                          padding: 20,
+                          display: "flex",
+                          flexDirection: "column",
+                          justifyContent: "space-between",
+                          gap: 16,
+                          boxShadow: order.isExpress ? "0 0 0 1px rgba(245, 158, 11, 0.2)" : "none",
+                        }}
+                      >
+                        <div>
+                          {/* Order Card Top Bar */}
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+                            <div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <span style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary, fontFamily: "monospace" }}>
+                                  {order.orderNumber}
+                                </span>
+                                {order.isExpress && (
+                                  <span
+                                    style={{
+                                      fontSize: 10,
+                                      fontWeight: 700,
+                                      letterSpacing: "0.1em",
+                                      textTransform: "uppercase",
+                                      padding: "2px 6px",
+                                      borderRadius: 4,
+                                      backgroundColor: "rgba(245, 158, 11, 0.15)",
+                                      color: colors.warning,
+                                    }}
+                                  >
+                                    Express Rush
+                                  </span>
+                                )}
+                              </div>
+                              <div style={{ fontSize: 12, color: colors.textSecondary, marginTop: 4 }}>
+                                Store: <strong>{order.originLocation?.name}</strong> ({order.originLocation?.code})
+                              </div>
+                            </div>
+
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 600,
+                                padding: "4px 8px",
+                                borderRadius: 6,
+                                backgroundColor: colors.cardSubtle,
+                                color: colors.textSecondary,
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              {order.status === "IN_COLLECTION_MANIFEST" ? "In Van Transit" : "Confirmed at Store"}
+                            </span>
+                          </div>
+
+                          {/* Customer Info */}
+                          <div style={{ padding: "10px 12px", borderRadius: 8, backgroundColor: colors.cardSubtle, marginBottom: 14 }}>
+                            <div style={{ fontSize: 13, fontWeight: 600, color: colors.textPrimary }}>
+                              {order.customer?.name}
+                            </div>
+                            <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }}>
+                              Phone: {order.customer?.mobile}
+                            </div>
+                            {order.promisedAt && (
+                              <div style={{ fontSize: 12, color: colors.textSecondary, marginTop: 4 }}>
+                                Delivery Due: <strong>{new Date(order.promisedAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</strong>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Garments List */}
+                          <div>
+                            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: colors.textMuted, marginBottom: 8 }}>
+                              Garments in Order ({order.garments.length} items)
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              {order.garments.map((g: any) => (
+                                <span
+                                  key={g.id}
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 500,
+                                    padding: "3px 8px",
+                                    borderRadius: 4,
+                                    backgroundColor: colors.cardSubtle,
+                                    border: `1px solid ${colors.border}`,
+                                    color: colors.textPrimary,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                  }}
+                                >
+                                  <strong>{g.garmentType}</strong>
+                                  <span style={{ color: colors.textMuted }}>({g.serviceKey.replace(/_/g, " ")})</span>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action: Receive to Wash */}
+                        <button
+                          onClick={() => handleReceiveInbound(order.id)}
+                          disabled={isReceiving}
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: 8,
+                            backgroundColor: colors.accent,
+                            color: "#ffffff",
+                            border: "none",
+                            fontWeight: 600,
+                            fontSize: 13,
+                            cursor: isReceiving ? "not-allowed" : "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 6,
+                            fontFamily: "inherit",
+                          }}
+                        >
+                          <Icons.ArrowRight size={13} />
+                          <span>{isReceiving ? "Receiving into Plant..." : "Receive & Start Wash"}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
         {/* TAB 1: SCAN STATION */}
         {tab === "scan" && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 20 }}>
+            {/* Inbound Pipeline Notice Callout Banner */}
+            {(inboundStats?.totalOrders ?? 0) > 0 && (
+              <div
+                style={{
+                  gridColumn: "1 / -1",
+                  padding: "12px 18px",
+                  borderRadius: 10,
+                  backgroundColor: colors.cardSubtle,
+                  border: `1px solid ${colors.accent}`,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ color: colors.accent }}>
+                    <Icons.Package size={18} />
+                  </div>
+                  <div>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: colors.textPrimary }}>
+                      {inboundStats?.totalOrders} Confirmed Orders ({inboundStats?.totalGarments} items) awaiting plant intake
+                    </span>
+                    <span style={{ fontSize: 12, color: colors.textMuted, marginLeft: 8 }}>
+                      Booked at retail counters, ready to be received into wash.
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setTab("inbound")}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: 6,
+                    backgroundColor: colors.accent,
+                    color: "#ffffff",
+                    border: "none",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <span>View Inbound Pipeline ({inboundStats?.totalOrders})</span>
+                  <Icons.ArrowRight size={13} />
+                </button>
+              </div>
+            )}
+
             {/* Left: Scanner input */}
             <div
               style={{
