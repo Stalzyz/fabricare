@@ -21,6 +21,9 @@ export default function HRMManagementPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editEmployee, setEditEmployee] = useState<any | null>(null);
   const [terminateEmployee, setTerminateEmployee] = useState<any | null>(null);
+  const [resetPwEmployee, setResetPwEmployee] = useState<any | null>(null);
+  const [resetPwValue, setResetPwValue] = useState("");
+  const [resetPwLoading, setResetPwLoading] = useState(false);
   const [terminateReason, setTerminateReason] = useState("Resignation - Voluntary Career Transition");
   const [showShiftModal, setShowShiftModal] = useState(false);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
@@ -547,6 +550,23 @@ export default function HRMManagementPage() {
                               }}
                             >
                               Edit
+                            </button>
+                            <button
+                              onClick={() => {
+                                setResetPwEmployee(u);
+                                setResetPwValue("");
+                              }}
+                              style={{
+                                padding: "4px 8px",
+                                borderRadius: "4px",
+                                border: `1px solid ${colors.border}`,
+                                backgroundColor: colors.cardSubtle,
+                                color: colors.textPrimary,
+                                fontSize: "11px",
+                                cursor: "pointer",
+                              }}
+                            >
+                              Set Password
                             </button>
                             {!isTerminated && (
                               <button
@@ -1220,6 +1240,63 @@ export default function HRMManagementPage() {
           </div>
         )}
       </div>
+      {/* RESET PASSWORD MODAL */}
+      {resetPwEmployee && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 1000 }}>
+          <div style={{ backgroundColor: colors.card, borderRadius: "8px", border: `1px solid ${colors.border}`, padding: "24px", width: "100%", maxWidth: "400px" }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: "16px", fontWeight: 700, color: colors.textPrimary }}>
+              Set Password: {resetPwEmployee.name}
+            </h3>
+            <p style={{ margin: "0 0 16px", fontSize: "12px", color: colors.textSecondary }}>
+              {resetPwEmployee.email || resetPwEmployee.mobile}
+            </p>
+            <input
+              type="password"
+              placeholder="New password (min 6 chars)"
+              value={resetPwValue}
+              onChange={(e) => setResetPwValue(e.target.value)}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: `1px solid ${colors.border}`, backgroundColor: colors.bg, color: colors.textPrimary, fontSize: "13px", boxSizing: "border-box", marginBottom: "16px" }}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={() => setResetPwEmployee(null)}
+                style={{ padding: "8px 14px", borderRadius: "6px", border: `1px solid ${colors.border}`, backgroundColor: colors.cardSubtle, color: colors.textPrimary, fontSize: "13px", cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resetPwLoading || resetPwValue.length < 6}
+                onClick={async () => {
+                  setResetPwLoading(true);
+                  try {
+                    const res = await fetch("/api/auth/reset-password", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ userId: resetPwEmployee.id, newPassword: resetPwValue }),
+                    });
+                    const d = await res.json();
+                    if (res.ok) {
+                      setNotice({ text: `Password updated for ${resetPwEmployee.name}`, error: false });
+                      setResetPwEmployee(null);
+                    } else {
+                      setNotice({ text: d.error || "Failed to set password", error: true });
+                    }
+                  } catch {
+                    setNotice({ text: "Network error setting password", error: true });
+                  } finally {
+                    setResetPwLoading(false);
+                  }
+                }}
+                style={{ padding: "8px 14px", borderRadius: "6px", border: "none", backgroundColor: colors.accent, color: "#FFFFFF", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}
+              >
+                {resetPwLoading ? "Saving..." : "Save Password"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
