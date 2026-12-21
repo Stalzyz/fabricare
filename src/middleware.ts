@@ -28,15 +28,15 @@ const PROTECTED_API_PREFIXES = [
   "/api/offers",
 ];
 
-async function isValidSession(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
+async function getSessionPayload(token: string | undefined): Promise<{ roleKey?: string } | null> {
+  if (!token) return null;
   const secretStr = process.env.SESSION_SECRET;
-  if (!secretStr || secretStr.length < 32) return false;
+  if (!secretStr || secretStr.length < 32) return null;
   try {
-    await jwtVerify(token, new TextEncoder().encode(secretStr));
-    return true;
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secretStr));
+    return { roleKey: typeof payload.roleKey === "string" ? payload.roleKey : undefined };
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -51,15 +51,24 @@ export async function middleware(req: NextRequest) {
   }
 
   const token = req.cookies.get(SESSION_COOKIE)?.value;
-  const valid = await isValidSession(token);
+  const session = await getSessionPayload(token);
 
-  if (!valid) {
+  if (!session) {
     if (isProtectedApi) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  const isAdminRoute = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
+  const isAdminRole = session.roleKey === "SUPER_ADMIN" || session.roleKey === "ADMIN";
+  if (isAdminRoute && !isAdminRole) {
+    if (isProtectedApi) {
+      return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
+    }
+    return NextResponse.redirect(new URL("/pickup-point", req.url));
   }
 
   return NextResponse.next();

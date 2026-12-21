@@ -74,8 +74,8 @@ export async function verifyOtp(mobile: string, code: string, ip?: string) {
   return createSessionToken(user.id, user.organizationId);
 }
 
-export async function createSessionToken(userId: string, organizationId: string) {
-  return new SignJWT({ org: organizationId })
+export async function createSessionToken(userId: string, organizationId: string, roleKey = "STAFF") {
+  return new SignJWT({ org: organizationId, roleKey })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()

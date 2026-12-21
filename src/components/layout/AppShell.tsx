@@ -44,6 +44,16 @@ export function AppShell({
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [roleKey, setRoleKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.roleKey) setRoleKey(d.user.roleKey);
+      })
+      .catch(() => {});
+  }, []);
   const [changePwOpen, setChangePwOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -105,7 +115,7 @@ export function AppShell({
 
   // Consolidated 6 Enterprise Operational Hubs + Master Configuration
   // Consolidated Enterprise Hubs
-  const navSections = [
+  const allNavSections = [
     {
       title: "OPERATIONS",
       items: [
@@ -191,6 +201,16 @@ export function AppShell({
       ],
     },
   ];
+
+  const isAdminUser = roleKey === "SUPER_ADMIN" || roleKey === "ADMIN";
+  const navSections = isAdminUser
+    ? allNavSections
+    : allNavSections
+        .map((sec) => ({
+          ...sec,
+          items: sec.items.filter((item) => !item.href.startsWith("/admin")),
+        }))
+        .filter((sec) => sec.items.length > 0);
 
   const renderNavLinks = (isMobileMenu: boolean) => (
     <nav aria-label={isMobileMenu ? "Mobile menu" : "Primary"} style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "16px 12px" }}>
