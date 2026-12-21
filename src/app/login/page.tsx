@@ -34,7 +34,16 @@ function LoginForm() {
         return;
       }
 
-      const nextUrl = searchParams.get("next") || "/admin";
+      const role = data.user?.roleKey;
+      const defaultHome =
+        role === "SUPER_ADMIN" || role === "ADMIN"
+          ? "/admin"
+          : role === "FACTORY" || role === "PLANT_OPERATOR"
+          ? "/factory"
+          : role === "DRIVER" || role === "LOGISTICS"
+          ? "/driver"
+          : "/pickup-point";
+      const nextUrl = searchParams.get("next") || defaultHome;
       router.push(nextUrl);
       router.refresh();
     } catch {

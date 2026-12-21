@@ -203,12 +203,19 @@ export function AppShell({
   ];
 
   const isAdminUser = roleKey === "SUPER_ADMIN" || roleKey === "ADMIN";
+  const isFactoryUser = roleKey === "FACTORY" || roleKey === "PLANT_OPERATOR";
+  const isDriverUser = roleKey === "DRIVER" || roleKey === "LOGISTICS";
+
   const navSections = isAdminUser
     ? allNavSections
     : allNavSections
         .map((sec) => ({
           ...sec,
-          items: sec.items.filter((item) => !item.href.startsWith("/admin")),
+          items: sec.items.filter((item) => {
+            if (isFactoryUser) return item.href.startsWith("/factory");
+            if (isDriverUser) return item.href.startsWith("/driver");
+            return item.href === "/pos" || item.href.startsWith("/pickup-point");
+          }),
         }))
         .filter((sec) => sec.items.length > 0);
 

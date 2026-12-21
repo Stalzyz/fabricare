@@ -62,13 +62,37 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const isAdminRoute = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
-  const isAdminRole = session.roleKey === "SUPER_ADMIN" || session.roleKey === "ADMIN";
-  if (isAdminRoute && !isAdminRole) {
-    if (isProtectedApi) {
-      return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
+  const role = session.roleKey || "STAFF";
+  const isAdminRole = role === "SUPER_ADMIN" || role === "ADMIN";
+  const isFactoryRole = role === "FACTORY" || role === "PLANT_OPERATOR";
+  const isDriverRole = role === "DRIVER" || role === "LOGISTICS";
+
+  if (!isAdminRole) {
+    const isAdminRoute = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
+    const isFactoryRoute = pathname.startsWith("/factory") || pathname.startsWith("/api/factory");
+    const isDriverRoute = pathname.startsWith("/driver") || pathname.startsWith("/api/drivers");
+    const isCounterRoute = pathname.startsWith("/pos") || pathname.startsWith("/pickup-point") || pathname.startsWith("/api/pickup-point");
+
+    let forbidden = false;
+    let homePath = "/pickup-point";
+
+    if (isFactoryRole) {
+      homePath = "/factory";
+      if (isAdminRoute || isDriverRoute || isCounterRoute) forbidden = true;
+    } else if (isDriverRole) {
+      homePath = "/driver";
+      if (isAdminRoute || isFactoryRoute || isCounterRoute) forbidden = true;
+    } else {
+      homePath = "/pickup-point";
+      if (isAdminRoute || isFactoryRoute || isDriverRoute) forbidden = true;
     }
-    return NextResponse.redirect(new URL("/pickup-point", req.url));
+
+    if (forbidden) {
+      if (isProtectedApi) {
+        return NextResponse.json({ error: "Forbidden: Role does not have access" }, { status: 403 });
+      }
+      return NextResponse.redirect(new URL(homePath, req.url));
+    }
   }
 
   return NextResponse.next();
