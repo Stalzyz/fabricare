@@ -68,7 +68,9 @@ export async function middleware(req: NextRequest) {
   const isDriverRole = role === "DRIVER" || role === "LOGISTICS";
 
   if (!isAdminRole) {
-    const isAdminRoute = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
+    const isAdminRoute =
+      (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) &&
+      !(pathname === "/api/admin/config" && req.method === "GET");
     const isFactoryRoute = pathname.startsWith("/factory") || pathname.startsWith("/api/factory");
     const isDriverRoute = pathname.startsWith("/driver") || pathname.startsWith("/api/drivers");
     const isCounterRoute = pathname.startsWith("/pos") || pathname.startsWith("/pickup-point") || pathname.startsWith("/api/pickup-point");
