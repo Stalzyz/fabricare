@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { Icons } from "@/components/ui/Icons";
+import { EodCloseCard } from "@/components/finance/EodCloseCard";
 
 export default function PickupPointDashboard() {
   const { isDarkMode, colors } = useTheme();
@@ -969,6 +970,11 @@ export default function PickupPointDashboard() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {selectedLocId && (
+        <div style={{ marginTop: "24px" }}>
+          <EodCloseCard locationId={selectedLocId} />
         </div>
       )}
     </AppShell>

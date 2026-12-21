@@ -133,3 +133,77 @@ export const POST = route(async (req, actor) => {
 
   return NextResponse.json({ session }, { status: 201 });
 });
+
+const closeSessionSchema = z.object({
+  sessionId: z.string().min(1),
+  actualCashPaise: z.number().int().min(0),
+  notes: z.string().optional(),
+});
+
+/**
+ * PATCH /api/finance/cash-drawer
+ * Close the active shift cash drawer session (EOD consolidation).
+ */
+export const PATCH = route(async (req, actor) => {
+  const input = closeSessionSchema.parse(await req.json());
+
+  const activeSession = await db.cashDrawerSession.findFirst({
+    where: { id: input.sessionId, status: "OPEN" },
+  });
+
+  if (!activeSession) {
+    return NextResponse.json({ error: "Open cash drawer session not found" }, { status: 404 });
+  }
+
+  assertLocationAccess(actor, "order.create", activeSession.locationId);
+
+  const cashPayments = await db.payment.aggregate({
+    _sum: { amountPaise: true },
+    where: {
+      paymentLocationId: activeSession.locationId,
+      method: "CASH",
+      createdAt: { gte: activeSession.openedAt },
+    },
+  });
+
+  const collectedCashPaise = cashPayments._sum?.amountPaise ?? 0;
+  const expectedCashPaise = activeSession.openingFloatPaise + collectedCashPaise;
+  const variancePaise = input.actualCashPaise - expectedCashPaise;
+
+  if (variancePaise !== 0 && (!input.notes || !input.notes.trim())) {
+    return NextResponse.json(
+      { error: "A short note is required when actual cash differs from expected cash." },
+      { status: 400 }
+    );
+  }
+
+  const closed = await db.cashDrawerSession.update({
+    where: { id: activeSession.id },
+    data: {
+      status: variancePaise === 0 ? "CLOSED" : "VARIANCE_FLAGGED",
+      closedById: actor.userId,
+      closedAt: new Date(),
+      expectedCashPaise,
+      actualCashPaise: input.actualCashPaise,
+      variancePaise,
+      notes: input.notes?.trim() || activeSession.notes,
+    },
+  });
+
+  await audit({
+    organizationId: actor.organizationId,
+    userId: actor.userId,
+    locationId: activeSession.locationId,
+    action: "EOD_CLOSE",
+    entity: "CashDrawerSession",
+    entityId: closed.id,
+    after: {
+      expectedCashPaise,
+      actualCashPaise: input.actualCashPaise,
+      variancePaise,
+    },
+    ip: req.headers.get("x-forwarded-for"),
+  });
+
+  return NextResponse.json({ session: closed });
+});
