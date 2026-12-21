@@ -12,6 +12,7 @@ export default function PickupPointDashboard() {
   const [locations, setLocations] = useState<any[]>([]);
   const [selectedLocId, setSelectedLocId] = useState<string>("");
   const [assignedBranchName, setAssignedBranchName] = useState<string>("");
+  const [staffName, setStaffName] = useState<string>("");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [hasOpenShift, setHasOpenShift] = useState(false);
   const [data, setData] = useState<any>(null);
@@ -32,6 +33,7 @@ export default function PickupPointDashboard() {
       setLocations(pps);
       const userLocId = meData?.user?.locationId;
       const userLocName = meData?.user?.locationName;
+      if (meData?.user?.name) setStaffName(meData.user.name);
       if (userLocId) {
         setSelectedLocId(userLocId);
         setAssignedBranchName(userLocName || pps.find((l: any) => l.id === userLocId)?.name || "Assigned Branch");
@@ -136,8 +138,16 @@ export default function PickupPointDashboard() {
     overdueCount: 0,
   };
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
   return (
     <AppShell breadcrumbs={[{ label: "Operations", href: "/admin" }, { label: "Pickup Point Terminal" }]}>
+      {staffName && (
+        <div style={{ marginBottom: "12px", fontSize: "18px", fontWeight: 700, color: colors.textPrimary }}>
+          {greeting}, {staffName}
+        </div>
+      )}
       {/* ─── Top Header Banner ─── */}
       <div
         style={{
