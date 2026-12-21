@@ -147,7 +147,14 @@ export function AppShell({
           href: "/pos",
           icon: <Icons.POS size={18} />,
           badge: "Desk",
-          isActive: (p: string) => p.startsWith("/pos") || p.startsWith("/pickup-point"),
+          isActive: (p: string) => p.startsWith("/pos"),
+        },
+        {
+          label: "Branch",
+          href: "/pickup-point",
+          icon: <Icons.Store size={18} />,
+          badge: "Counter",
+          isActive: (p: string) => p.startsWith("/pickup-point"),
         },
         {
           label: "Orders",
