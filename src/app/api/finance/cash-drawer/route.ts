@@ -180,7 +180,7 @@ export const PATCH = route(async (req, actor) => {
   const closed = await db.cashDrawerSession.update({
     where: { id: activeSession.id },
     data: {
-      status: variancePaise === 0 ? "CLOSED" : "VARIANCE_FLAGGED",
+      status: "CLOSED",
       closedById: actor.userId,
       closedAt: new Date(),
       expectedCashPaise,

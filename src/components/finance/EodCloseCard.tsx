@@ -130,7 +130,7 @@ export function EodCloseCard({ locationId }: EodCloseCardProps) {
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <Icons.Wallet size={18} />
+          <Icons.POS size={18} />
           <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700 }}>EOD Shift Consolidation</h3>
         </div>
         {data?.hasActiveSession && (
