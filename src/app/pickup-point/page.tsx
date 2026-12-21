@@ -15,6 +15,7 @@ export default function PickupPointDashboard() {
   const [staffName, setStaffName] = useState<string>("");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [hasOpenShift, setHasOpenShift] = useState(false);
+  const [activeTab, setActiveTab] = useState<"READY" | "INTAKES" | "EOD">("READY");
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -382,8 +383,39 @@ export default function PickupPointDashboard() {
 
         {/* ─── Main Two Column Grid ─── */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "20px", alignItems: "start" }}>
+          {/* ─── 3-Tab Navigation ─── */}
+          <div style={{ display: "flex", gap: "8px", marginBottom: "16px", flexWrap: "wrap" }}>
+            {[
+              { id: "READY" as const, label: `Ready for Pickup (${filteredReadyOrders.length})` },
+              { id: "INTAKES" as const, label: `Recent Intakes (${(data?.recentOrders || []).length})` },
+              { id: "EOD" as const, label: "EOD & Shift Close" },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: "6px",
+                    border: `1px solid ${isActive ? colors.accent : colors.border}`,
+                    backgroundColor: isActive ? colors.accent : colors.card,
+                    color: isActive ? "#FFFFFF" : colors.textPrimary,
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* ─── LEFT COLUMN: Ready for Customer Collection ─── */}
           <div>
+            {activeTab === "READY" && (
             <div
               style={{
                 backgroundColor: colors.card,
@@ -556,7 +588,10 @@ export default function PickupPointDashboard() {
               </div>
             </div>
 
+            )}
+
             {/* ─── Recent Intake Orders ─── */}
+            {activeTab === "INTAKES" && (
             <div
               style={{
                 backgroundColor: colors.card,
@@ -630,9 +665,16 @@ export default function PickupPointDashboard() {
                 </table>
               </div>
             </div>
+            )}
+
+            {activeTab === "EOD" && selectedLocId && (
+              <div style={{ marginBottom: "24px" }}>
+                <EodCloseCard locationId={selectedLocId} />
+              </div>
+            )}
           </div>
 
-          {/* ─── RIGHT COLUMN: Van Logistics & Branch Operations ─── */}
+          {/* ─── RIGHT COLUMN: Branch Operations ─── */}
           <div>
             {/* Branch Details Card */}
             <div
