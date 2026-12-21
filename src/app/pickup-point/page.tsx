@@ -11,6 +11,9 @@ export default function PickupPointDashboard() {
   const { isDarkMode, colors } = useTheme();
   const [locations, setLocations] = useState<any[]>([]);
   const [selectedLocId, setSelectedLocId] = useState<string>("");
+  const [assignedBranchName, setAssignedBranchName] = useState<string>("");
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [hasOpenShift, setHasOpenShift] = useState(false);
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -19,19 +22,44 @@ export default function PickupPointDashboard() {
   const [handoverSuccessMsg, setHandoverSuccessMsg] = useState<string | null>(null);
   const [isSubmittingHandover, setIsSubmittingHandover] = useState(false);
 
-  // Load Pickup Points
+  // Load Pickup Points & Staff Assigned Branch
   useEffect(() => {
-    fetch("/api/locations")
-      .then((r) => r.json())
+    Promise.all([
+      fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch("/api/locations").then((r) => r.json()).catch(() => ({ locations: [] })),
+    ]).then(([meData, locData]) => {
+      const pps = (locData.locations || []).filter((l: any) => l.locationType === "PICKUP_POINT");
+      setLocations(pps);
+      const userLocId = meData?.user?.locationId;
+      const userLocName = meData?.user?.locationName;
+      if (userLocId) {
+        setSelectedLocId(userLocId);
+        setAssignedBranchName(userLocName || pps.find((l: any) => l.id === userLocId)?.name || "Assigned Branch");
+      } else if (pps.length > 0) {
+        setSelectedLocId(pps[0].id);
+        setAssignedBranchName(pps[0].name || pps[0].code || "Pickup Point");
+      }
+    });
+  }, []);
+
+  // Live login/shift timer
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Check if shift drawer is open for EOD reminder
+  useEffect(() => {
+    if (!selectedLocId) return;
+    fetch(`/api/finance/cash-drawer?locationId=${selectedLocId}`)
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        const pps = (d.locations || []).filter((l: any) => l.locationType === "PICKUP_POINT");
-        setLocations(pps);
-        if (pps.length > 0) {
-          setSelectedLocId(pps[0].id);
-        }
+        if (d) setHasOpenShift(Boolean(d.hasActiveSession));
       })
       .catch(() => {});
-  }, []);
+  }, [selectedLocId]);
 
   // Fetch Pickup Point Data
   const loadBranchData = async (locId: string) => {
@@ -135,37 +163,64 @@ export default function PickupPointDashboard() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: 0, maxWidth: "100%", flex: "1 1 180px" }}>
-            <span style={{ fontSize: "12px", color: colors.textMuted, fontWeight: 500, whiteSpace: "nowrap", flexShrink: 0 }}>Branch:</span>
-            <select
-              value={selectedLocId}
-              onChange={(e) => setSelectedLocId(e.target.value)}
-              aria-label="Active branch"
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              backgroundColor: colors.cardSubtle,
+              color: colors.textPrimary,
+              border: `1px solid ${colors.border}`,
+              padding: "8px 12px",
+              borderRadius: "6px",
+              fontSize: "13px",
+              fontWeight: 600,
+            }}
+          >
+            <span style={{ color: colors.textMuted, fontWeight: 500 }}>Branch:</span>
+            <span>{assignedBranchName || locations.find((l) => l.id === selectedLocId)?.name || "Loading..."}</span>
+          </div>
+
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              backgroundColor: colors.cardSubtle,
+              color: colors.textSecondary,
+              border: `1px solid ${colors.border}`,
+              padding: "8px 12px",
+              borderRadius: "6px",
+              fontSize: "12px",
+              fontWeight: 600,
+            }}
+            title="Active session duration"
+          >
+            <span>Shift Timer:</span>
+            <span style={{ color: colors.textPrimary }}>
+              {String(Math.floor(elapsedSeconds / 3600)).padStart(2, "0")}:
+              {String(Math.floor((elapsedSeconds % 3600) / 60)).padStart(2, "0")}:
+              {String(elapsedSeconds % 60).padStart(2, "0")}
+            </span>
+          </div>
+
+          {hasOpenShift && (
+            <div
               style={{
-                flex: 1,
-                minWidth: 0,
-                maxWidth: "100%",
-                backgroundColor: colors.cardSubtle,
-                color: colors.textPrimary,
-                border: `1px solid ${colors.border}`,
-                padding: "8px 10px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                border: `1px solid ${colors.accent}`,
+                color: colors.accent,
+                padding: "8px 12px",
                 borderRadius: "6px",
-                fontSize: "13px",
+                fontSize: "12px",
                 fontWeight: 600,
-                outline: "none",
-                cursor: "pointer",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
               }}
             >
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.name || loc.code}
-                </option>
-              ))}
-            </select>
-          </div>
+              <span>EOD Reminder: Close shift drawer before sign out</span>
+            </div>
+          )}
 
           <Link
             href={`/pos?locationId=${selectedLocId}`}
