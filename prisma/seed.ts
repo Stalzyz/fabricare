@@ -76,16 +76,21 @@ async function main() {
   }
 
   const mobile = process.env.SEED_ADMIN_MOBILE ?? "+919999999999";
+  const email = process.env.SEED_ADMIN_EMAIL ?? "admin@fc.com";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Fab2026@";
+  const { hashPassword } = await import("../src/lib/auth");
+  const passwordHash = hashPassword(adminPassword);
+
   const admin = await db.user.upsert({
     where: { mobile },
-    create: { organizationId: org.id, name: "Super Admin", mobile },
-    update: {},
+    create: { organizationId: org.id, name: "Super Admin", mobile, email, passwordHash },
+    update: { email, passwordHash },
   });
   const superRole = await db.role.findFirstOrThrow({ where: { organizationId: org.id, key: "SUPER_ADMIN" } });
   const has = await db.userLocation.findFirst({ where: { userId: admin.id, roleId: superRole.id } });
   if (!has) await db.userLocation.create({ data: { userId: admin.id, roleId: superRole.id, locationId: null } });
 
-  console.log(`Seeded. SuperAdmin mobile: ${mobile}`);
+  console.log(`Seeded. SuperAdmin email: ${email}, mobile: ${mobile}`);
 }
 
 main().finally(() => db.$disconnect());

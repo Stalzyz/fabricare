@@ -44,6 +44,45 @@ export function AppShell({
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [changePwOpen, setChangePwOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [pwMsg, setPwMsg] = useState<{ text: string; error: boolean } | null>(null);
+  const [pwLoading, setPwLoading] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMsg(null);
+    setPwLoading(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwMsg({ text: data.error || "Failed to change password", error: true });
+      } else {
+        setPwMsg({ text: "Password updated successfully.", error: false });
+        setCurrentPassword("");
+        setNewPassword("");
+        setTimeout(() => {
+          setChangePwOpen(false);
+          setPwMsg(null);
+        }, 1200);
+      }
+    } catch {
+      setPwMsg({ text: "Network error", error: true });
+    } finally {
+      setPwLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login";
+  };
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchExpandedMobile, setSearchExpandedMobile] = useState(false);
 
@@ -571,8 +610,55 @@ export function AppShell({
             </span>
           </Link>
 
-          {/* Right: Theme Toggle + Mobile Menu Trigger */}
+          {/* Right: Change Password + Sign Out + Theme Toggle + Mobile Menu Trigger */}
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={() => setChangePwOpen(true)}
+              aria-label="Change password"
+              title="Change password"
+              style={{
+                height: "38px",
+                padding: "0 10px",
+                borderRadius: "6px",
+                border: `1px solid ${colors.border}`,
+                backgroundColor: colors.cardSubtle,
+                color: colors.textPrimary,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+              }}
+            >
+              <Icons.Shield size={15} />
+              <span>Password</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              title="Sign out"
+              style={{
+                height: "38px",
+                padding: "0 10px",
+                borderRadius: "6px",
+                border: `1px solid ${colors.border}`,
+                backgroundColor: colors.cardSubtle,
+                color: colors.textPrimary,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: 500,
+              }}
+            >
+              <span>Sign Out</span>
+            </button>
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -874,6 +960,124 @@ export function AppShell({
           }
         }
       `}</style>
+
+      {changePwOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Change Password"
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            zIndex: 1000,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "380px",
+              backgroundColor: colors.card,
+              border: `1px solid ${colors.border}`,
+              borderRadius: "8px",
+              padding: "24px",
+              color: colors.textPrimary,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>Change Password</h3>
+              <button
+                type="button"
+                onClick={() => { setChangePwOpen(false); setPwMsg(null); }}
+                aria-label="Close"
+                style={{ background: "none", border: "none", color: colors.textSecondary, cursor: "pointer", fontSize: "18px", lineHeight: 1 }}
+              >
+                ×
+              </button>
+            </div>
+            {pwMsg && (
+              <div
+                style={{
+                  marginBottom: "12px",
+                  padding: "8px 10px",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  border: `1px solid ${pwMsg.error ? colors.danger : colors.accent}`,
+                  color: pwMsg.error ? colors.danger : colors.accent,
+                }}
+              >
+                {pwMsg.text}
+              </div>
+            )}
+            <form onSubmit={handleChangePassword} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: colors.textSecondary, marginBottom: "4px" }}>
+                  Current Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: "6px",
+                    border: `1px solid ${colors.border}`,
+                    backgroundColor: colors.bg,
+                    color: colors.textPrimary,
+                    fontSize: "13px",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: colors.textSecondary, marginBottom: "4px" }}>
+                  New Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: "6px",
+                    border: `1px solid ${colors.border}`,
+                    backgroundColor: colors.bg,
+                    color: colors.textPrimary,
+                    fontSize: "13px",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={pwLoading}
+                style={{
+                  marginTop: "4px",
+                  padding: "10px 14px",
+                  borderRadius: "6px",
+                  border: "none",
+                  backgroundColor: colors.accent,
+                  color: "#FFFFFF",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: pwLoading ? "not-allowed" : "pointer",
+                }}
+              >
+                {pwLoading ? "Updating..." : "Update Password"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { createHash, randomInt, timingSafeEqual } from "crypto";
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { db } from "./db";
@@ -16,6 +16,22 @@ function secret() {
 }
 
 const hash = (code: string) => createHash("sha256").update(code).digest("hex");
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const derived = scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+export function verifyPassword(password: string, storedHash: string): boolean {
+  const parts = storedHash.split(":");
+  if (parts.length !== 2) return false;
+  const [salt, keyHex] = parts;
+  const keyBuf = Buffer.from(keyHex, "hex");
+  const derivedBuf = scryptSync(password, salt, 64);
+  if (keyBuf.length !== derivedBuf.length) return false;
+  return timingSafeEqual(keyBuf, derivedBuf);
+}
 
 export { normalizeMobile } from "./mobile";
 
@@ -77,40 +93,14 @@ export async function setSessionCookie(token: string) {
   });
 }
 
+export async function clearSessionCookie() {
+  cookies().delete(SESSION_COOKIE);
+}
+
 /** Loads the current user's grants fresh from the DB on every request. */
 export async function getActor(): Promise<Actor | null> {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (!token) {
-    if (process.env.OTP_DEV_MODE === "true" || process.env.NODE_ENV !== "production") {
-      const devUser = await db.user.findFirst({
-        where: { isActive: true, deletedAt: null },
-        include: {
-          locations: { include: { role: { include: { permissions: { include: { permission: true } } } } } },
-        },
-      });
-      if (devUser) {
-        const grants: Grant[] = devUser.locations.map((ul) => {
-          const perms = new Set(ul.role.permissions.map((rp) => rp.permission.key));
-          ul.extraPermissions.forEach((p) => perms.add(p));
-          ul.revokedPermissions.forEach((p) => perms.delete(p));
-          return {
-            locationId: ul.locationId,
-            allLocations: ul.role.allLocations,
-            permissions: [...perms],
-            startDate: ul.startDate,
-            endDate: ul.endDate,
-          };
-        });
-        return {
-          userId: devUser.id,
-          organizationId: devUser.organizationId,
-          name: devUser.name,
-          mobile: devUser.mobile,
-          roleKey: devUser.locations[0]?.role?.key || "SUPER_ADMIN",
-          grants,
-        };
-      }
-    }
     return null;
   }
   let userId: string, org: string;
