@@ -45,12 +45,14 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [roleKey, setRoleKey] = useState<string | null>(null);
+  const [userLocationId, setUserLocationId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.user?.roleKey) setRoleKey(d.user.roleKey);
+        if (d?.user?.locationId) setUserLocationId(d.user.locationId);
       })
       .catch(() => {});
   }, []);
@@ -90,6 +92,20 @@ export function AppShell({
   };
 
   const handleLogout = async () => {
+    if (userLocationId && roleKey !== "SUPER_ADMIN" && roleKey !== "ADMIN") {
+      try {
+        const res = await fetch(`/api/finance/cash-drawer?locationId=${userLocationId}`);
+        if (res.ok) {
+          const d = await res.json();
+          if (d.hasActiveSession) {
+            alert("Please close your EOD shift cash drawer before signing out.");
+            return;
+          }
+        }
+      } catch {
+        // proceed if check fails
+      }
+    }
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/login";
   };

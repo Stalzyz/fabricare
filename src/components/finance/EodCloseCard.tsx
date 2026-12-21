@@ -40,9 +40,7 @@ export function EodCloseCard({ locationId }: EodCloseCardProps) {
       if (res.ok) {
         const d: DrawerData = await res.json();
         setData(d);
-        if (d.liveTally) {
-          setActualCashRupees((d.liveTally.expectedInDrawerPaise / 100).toFixed(2));
-        }
+        setActualCashRupees("");
       }
     } catch {
       // handled
@@ -217,7 +215,7 @@ export function EodCloseCard({ locationId }: EodCloseCardProps) {
             <div style={{ padding: "10px", borderRadius: "6px", backgroundColor: colors.bg, border: `1px solid ${colors.border}` }}>
               <div style={{ fontSize: "11px", color: colors.textSecondary }}>Expected in Drawer</div>
               <div style={{ fontSize: "15px", fontWeight: 700 }}>
-                ₹{(expectedPaise / 100).toFixed(2)}
+                {actualCashRupees.trim() ? `₹${(expectedPaise / 100).toFixed(2)}` : "Enter count to reveal"}
               </div>
             </div>
           </div>
@@ -256,11 +254,13 @@ export function EodCloseCard({ locationId }: EodCloseCardProps) {
               />
             </div>
 
-            <div style={{ padding: "8px 12px", borderRadius: "6px", border: `1px solid ${variancePaise === 0 ? colors.accent : colors.danger}`, color: variancePaise === 0 ? colors.accent : colors.danger, fontSize: "12px", fontWeight: 600 }}>
-              {variancePaise === 0
-                ? "Matched (₹0)"
-                : `Variance: ${variancePaise > 0 ? "+" : ""}₹${(variancePaise / 100).toFixed(2)}`}
-            </div>
+            {actualCashRupees.trim() && (
+              <div style={{ padding: "8px 12px", borderRadius: "6px", border: `1px solid ${variancePaise === 0 ? colors.accent : colors.danger}`, color: variancePaise === 0 ? colors.accent : colors.danger, fontSize: "12px", fontWeight: 600 }}>
+                {variancePaise === 0
+                  ? "Matched (₹0)"
+                  : `Variance: ${variancePaise > 0 ? "+" : ""}₹${(variancePaise / 100).toFixed(2)}`}
+              </div>
+            )}
           </div>
 
           {variancePaise !== 0 && (
