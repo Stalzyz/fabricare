@@ -1742,20 +1742,6 @@ export default function Pos() {
                   {garmentTypes.map((t) => {
                     const price = getBranchRate(service, t.key);
                     const countInTicket = garments.filter((g) => g.garmentType === t.key && g.serviceKey === service).length;
-                    const [assignedStoreName, setAssignedStoreName] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.user?.locationId) {
-          setLoc(d.user.locationId);
-          setAssignedStoreName(d.user.locationName || "Assigned Store");
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   return (
                       <button
                         key={t.key}
@@ -1878,20 +1864,6 @@ export default function Pos() {
                           "Hang On Hanger",
                         ];
 
-                        const [assignedStoreName, setAssignedStoreName] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.user?.locationId) {
-          setLoc(d.user.locationId);
-          setAssignedStoreName(d.user.locationName || "Assigned Store");
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   return (
                           <div
                             key={idx}
@@ -1939,20 +1911,6 @@ export default function Pos() {
                               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                                 {defects.map((def: string, dIdx: number) => {
                                   const isSelected = (g.declaredDamage || "").includes(def);
-                                  const [assignedStoreName, setAssignedStoreName] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.user?.locationId) {
-          setLoc(d.user.locationId);
-          setAssignedStoreName(d.user.locationName || "Assigned Store");
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   return (
                                     <button
                                       key={dIdx}
@@ -2004,20 +1962,6 @@ export default function Pos() {
                               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                                 {careList.map((care: string, cIdx: number) => {
                                   const isSelected = (g.conditionNotes || "").includes(care);
-                                  const [assignedStoreName, setAssignedStoreName] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.user?.locationId) {
-          setLoc(d.user.locationId);
-          setAssignedStoreName(d.user.locationName || "Assigned Store");
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   return (
                                     <button
                                       key={cIdx}
@@ -2239,20 +2183,6 @@ export default function Pos() {
               >
                 {garments.map((g, i) => {
                   const price = getBranchRate(g.serviceKey, g.garmentType);
-                  const [assignedStoreName, setAssignedStoreName] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.user?.locationId) {
-          setLoc(d.user.locationId);
-          setAssignedStoreName(d.user.locationName || "Assigned Store");
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   return (
                     <div
                       key={i}
