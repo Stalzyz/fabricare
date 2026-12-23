@@ -27,6 +27,7 @@ type Manifest = {
 export default function DriverPage() {
   const { isDarkMode, colors } = useTheme();
   const [manifests, setManifests] = useState<Manifest[]>([]);
+  const [simpleMode, setSimpleMode] = useState(true);
   const [filter, setFilter] = useState<"active" | "ready" | "intransit" | "history">("active");
   const [readyGarments, setReadyGarments] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
@@ -322,8 +323,26 @@ export default function DriverPage() {
           </p>
         </div>
 
-        <button
-          onClick={loadManifests}
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => setSimpleMode(!simpleMode)}
+            style={{
+              padding: "8px 14px",
+              background: simpleMode ? colors.accent : colors.cardSubtle,
+              color: simpleMode ? "#FFFFFF" : colors.textPrimary,
+              border: `1px solid ${simpleMode ? colors.accent : colors.border}`,
+              borderRadius: 6,
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: "pointer",
+              fontFamily: "inherit",
+            }}
+          >
+            {simpleMode ? "Full Manifest View" : "Simple Stops View"}
+          </button>
+          <button
+            onClick={loadManifests}
           style={{
             padding: "8px 14px",
             background: colors.cardSubtle,
@@ -341,7 +360,95 @@ export default function DriverPage() {
           <Icons.Refresh size={14} />
           <span>{loading ? "Syncing..." : "Refresh"}</span>
         </button>
+        </div>
       </div>
+
+      {simpleMode && (
+        <div style={{ padding: "20px clamp(16px, 2.5vw, 32px)", maxWidth: "820px" }}>
+          <h2 style={{ margin: "0 0 12px", fontSize: "16px", fontWeight: 700, color: colors.textPrimary }}>
+            Today&apos;s Stops ({manifests.filter((m) => m.status === "CREATED" || m.status === "PACKED" || m.status === "IN_TRANSIT").length})
+          </h2>
+          {manifests.filter((m) => m.status === "CREATED" || m.status === "PACKED" || m.status === "IN_TRANSIT").length === 0 ? (
+            <div style={{ padding: "24px", borderRadius: "8px", border: `1px solid ${colors.border}`, backgroundColor: colors.card, color: colors.textSecondary, fontSize: "13px" }}>
+              No active stops right now.
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {manifests
+                .filter((m) => m.status === "CREATED" || m.status === "PACKED" || m.status === "IN_TRANSIT")
+                .map((m) => (
+                  <div
+                    key={m.id}
+                    style={{
+                      padding: "16px",
+                      borderRadius: "8px",
+                      border: `1px solid ${colors.border}`,
+                      backgroundColor: colors.card,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: "14px", fontWeight: 700, color: colors.textPrimary }}>
+                        {m.fromLocation?.name || m.fromLocation?.code || "Origin"} → {m.toLocation?.name || m.toLocation?.code || "Destination"}
+                      </div>
+                      <div style={{ fontSize: "12px", color: colors.textSecondary, marginTop: "4px" }}>
+                        Manifest {m.number} · {m.expectedCount} pcs · Status: {m.status}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      {(m.status === "CREATED" || m.status === "PACKED") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedManifest(m);
+                            setModalMode("transit");
+                          }}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "none",
+                            backgroundColor: colors.accent,
+                            color: "#FFFFFF",
+                            fontSize: "12px",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Start Transit
+                        </button>
+                      )}
+                      {m.status === "IN_TRANSIT" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedManifest(m);
+                            setModalMode("receive");
+                          }}
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "6px",
+                            border: "none",
+                            backgroundColor: colors.accent,
+                            color: "#FFFFFF",
+                            fontSize: "12px",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Mark Delivered
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tabs */}
       <div
